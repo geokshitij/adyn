@@ -73,6 +73,10 @@ pytest
 - S. McDougall and O. Hungr (2004). A model for the analysis of rapid landslide motion across three-dimensional
   terrain. Can. Geotech. J. 41, 1084–1097. https://doi.org/10.1139/t04-052
 
+## Developers
+
+Kshitij Dahal and Shiva P. Pudasaini.
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`. Please cite AVEL with `CITATION.cff`.

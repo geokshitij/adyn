@@ -107,7 +107,7 @@ def _fields(model, res, t_from_s=0.0, every_s=20.0, nq=60):
     return tuple(np.array(a) for a in (T, X, U, H))
 
 
-def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(24, -58)):
+def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(24, -58), x_end=None):
     """Velocity (A) and depth (B) along the path at equal times, each curve drawn at its own time (the long axis).
     The colour along each curve is the value itself: speed in A, depth in B."""
     from mpl_toolkits.mplot3d.art3d import Line3DCollection
@@ -134,7 +134,7 @@ def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(2
             pts = np.column_stack([tk, xk, zk]); seg = np.stack([pts[:-1], pts[1:]], axis=1)
             lc = Line3DCollection(seg, colors=cmap(nrm(0.5 * (zk[:-1] + zk[1:]))), linewidths=1.8)
             ax.add_collection3d(lc)
-        ax.set_xlim(-6, times[-1]); ax.set_ylim(-6, _x_end_km(model)); ax.set_zlim(0, nrm.vmax)   # axes clear of the first curves
+        ax.set_xlim(-6, times[-1]); ax.set_ylim(-6, x_end or _x_end_km(model)); ax.set_zlim(0, nrm.vmax)   # axes clear of the first curves
         ax.set_xlabel("t [min]", labelpad=14); ax.set_ylabel("x [km]", labelpad=10)
         ax.zaxis.set_rotate_label(False); ax.set_zlabel(zlab, labelpad=10, rotation=90)
         ax.set_box_aspect((2.4, 2.4, 0.9), zoom=1.1)
@@ -272,22 +272,10 @@ def _by_section(ax, x, y, edges, lw):
             ax.plot(x[m], y[m], color=SECTION_COLORS[k % len(SECTION_COLORS)], lw=lw)
 
 
-def case_figure(case, mp, model, res, path, view=(20, -35), every_min=None):
-    """One figure for a case: (A) long profile and (B) mass-point velocity, each section in its own colour, with the
-    observation places; (C) velocity and (D) depth of the deforming mass in 3-D, each curve at its own time,
-    coloured by the speed and the depth."""
-    from mpl_toolkits.mplot3d.art3d import Line3DCollection
-    from matplotlib.cm import ScalarMappable
-    t_end = 1.1 * max(p["observed_s"] for p in case.places)
-    x_end = min(_x_end_km(model), 5.0 * np.ceil(1.15 * max(p["x"] for p in case.places) / 5000.0))
-    step = every_min or (2.5 if t_end < 3600 else 5.0)
-    curves = _curves(model, res, 60 * np.r_[0.5, np.arange(step, t_end / 60 + 1e-9, step)])
+def _profile_and_velocity(case, mp, x_end, path, fs=14):
+    """(A) long profile and (B) mass-point velocity, each section in its own colour, observation places P1, P2, ..."""
     edges = case.path.travel_m / 1e3
-    fig = plt.figure(figsize=(WIDTH, 9.4))
-    gs = fig.add_gridspec(2, 1, height_ratios=[1.6, 1.9], hspace=-0.02, left=0.13, right=0.96, top=0.97, bottom=0.02)
-    g12 = gs[0].subgridspec(2, 1, hspace=0.2)
-    g3 = gs[1].subgridspec(1, 3, width_ratios=[1, 0.28, 1], wspace=0.0)   # gap clear of the u and h labels of D
-    a0 = fig.add_subplot(g12[0]); a1 = fig.add_subplot(g12[1], sharex=a0)
+    fig, (a0, a1) = plt.subplots(2, 1, figsize=(WIDTH, 4.6), sharex=True, gridspec_kw=dict(hspace=0.12))
     xs = np.linspace(0, x_end, 1500); zs = case.path.elevation_at(xs * 1e3); zb = zs.min() - 200
     _by_section(a0, xs, zs, edges, 2.2)
     keep = edges <= x_end
@@ -296,38 +284,33 @@ def case_figure(case, mp, model, res, path, view=(20, -35), every_min=None):
     for n, p in enumerate(sorted(case.places, key=lambda q: q["x"]), start=1):    # short labels, names in a key
         zp = float(case.path.elevation_at(p["x"]))
         a0.plot(p["x"] / 1e3, zp, "o", color=OBS_COLOR, ms=6, zorder=5)
-        a0.annotate("P%d" % n, (p["x"] / 1e3, zp), xytext=(3, 7), textcoords="offset points", fontsize=12)
+        a0.annotate("P%d" % n, (p["x"] / 1e3, zp), xytext=(3, 7), textcoords="offset points", fontsize=fs)
         key.append("P%d  %s" % (n, p["name"]))
-    a0.text(0.98, 0.94, "\n".join(key), transform=a0.transAxes, ha="right", va="top", fontsize=12, linespacing=1.3)
+    a0.text(0.98, 0.94, "\n".join(key), transform=a0.transAxes, ha="right", va="top", fontsize=fs, linespacing=1.3)
     a0.set_xlim(0, x_end); a0.set_ylim(zb, zs.max() * 1.18); a0.set_ylabel("z [m]")
-    plt.setp(a0.get_xticklabels(), visible=False)
     _by_section(a1, mp.x / 1e3, mp.u, edges, 2.0)
     for p in case.places:
         a1.axvline(p["x"] / 1e3, color="0.85", lw=1, zorder=0)
     a1.set_ylim(bottom=0); a1.set_xlabel("x [km]"); a1.set_ylabel("u [m s$^{-1}$]")
     for ax, letter in ((a0, "A"), (a1, "B")):
-        ax.text(-0.12, 1.02, letter, transform=ax.transAxes, fontsize=14, va="bottom")
-    for k, (zlab, cmap, letter) in enumerate((("u [m s$^{-1}$]", SPEED_CMAP, "C"), ("h [m]", DEPTH_CMAP, "D"))):
-        zmax = float(np.ceil(max(np.max(cc[2 + k]) for cc in curves) / 10) * 10); nrm = Normalize(0, zmax)
-        ax = fig.add_subplot(g3[0, 2 * k], projection="3d"); ax.patch.set_alpha(0)
-        for T, xk, uk, hk in curves[::-1]:
-            zk = uk if k == 0 else hk
-            pts = np.column_stack([np.full_like(xk, T), xk, zk]); seg = np.stack([pts[:-1], pts[1:]], axis=1)
-            ax.add_collection3d(Line3DCollection(seg, colors=cmap(nrm(0.5 * (zk[:-1] + zk[1:]))), linewidths=1.6))
-        ax.set_xlim(0, t_end / 60); ax.set_ylim(0, x_end); ax.set_zlim(0, zmax)
-        ax.set_xlabel("t [min]", labelpad=4); ax.set_ylabel("x [km]", labelpad=4)
-        ax.zaxis.set_rotate_label(False); ax.set_zlabel(zlab, labelpad=4, rotation=90)
-        ax.tick_params(pad=0)
-        ax.zaxis.set_ticks_position("lower"); ax.zaxis.set_label_position("lower")   # u and h on the left
-        ax.grid(False)
-        for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
-            axis.pane.fill = False; axis.pane.set_edgecolor("white")
-        ax.view_init(elev=view[0], azim=view[1]); ax.set_box_aspect((1.6, 1.6, 1.0), zoom=1.15)
-        ax.text2D(-0.05, 0.84, letter, transform=ax.transAxes, fontsize=14)
-        bb = ax.get_position()                                          # horizontal colour bar on top of the panel
-        cax = fig.add_axes([bb.x0 + 0.28 * bb.width, bb.y1 - 0.10, 0.5 * bb.width, 0.011])
-        cb = fig.colorbar(ScalarMappable(nrm, cmap), cax=cax, orientation="horizontal")
-        cax.xaxis.set_ticks_position("top"); cax.xaxis.set_label_position("top"); cb.set_label(zlab)
+        ax.text(-0.13, 1.02, letter, transform=ax.transAxes, fontsize=fs + 2, va="bottom")
     fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.05); plt.close(fig)
-    _trim(path)
-    _squeeze_rows(path)
+
+
+def case_figure(case, mp, model, res, path, every_min=None):
+    """One figure for a case: (A) long profile and (B) mass-point velocity with the observation places, and (C)
+    velocity and (D) depth of the deforming mass in 3-D, drawn as in the depth-model figure. Two parts, stacked."""
+    import os, tempfile
+    t_end = 1.1 * max(p["observed_s"] for p in case.places)
+    x_end = min(_x_end_km(model), 5.0 * np.ceil(1.15 * max(p["x"] for p in case.places) / 5000.0))
+    step = every_min or (2.5 if t_end < 3600 else 5.0)
+    times = np.r_[0.5, np.arange(step, t_end / 60 + 1e-9, step)]
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = os.path.join(tmp, "a.png"), os.path.join(tmp, "b.png")
+        with plt.rc_context({"font.size": 14, "axes.labelsize": 14, "xtick.labelsize": 14, "ytick.labelsize": 14}):
+            _profile_and_velocity(case, mp, x_end, a, fs=14); _trim(a)
+            deforming_mass_3d(model, res, b, times=times, letters="CD", fs=14, x_end=x_end)
+        ia, ib = plt.imread(a)[..., :3], plt.imread(b)[..., :3]
+    w = max(ia.shape[1], ib.shape[1])
+    pad = lambda im: np.pad(im, ((0, 0), (0, w - im.shape[1]), (0, 0)), constant_values=1.0)
+    plt.imsave(path, np.vstack([pad(ia), np.ones((60, w, 3)), pad(ib)]), dpi=300)

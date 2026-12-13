@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Analytical velocity and depth of a landslide along its path"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
-authors = [{ name = "Kshitij Dahal" }]
+authors = [{ name = "Kshitij Dahal" }, { name = "Shiva P. Pudasaini" }]
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.22", "scipy>=1.8", "matplotlib>=3.5", "tomli>=1.1; python_version < '3.11'"]
 

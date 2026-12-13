@@ -4,6 +4,8 @@ title: "AVEL: analytical velocity and depth of rock-ice avalanches and debris fl
 authors:
   - family-names: Dahal
     given-names: Kshitij
+  - family-names: Pudasaini
+    given-names: Shiva P.
 version: 0.1.0
 date-released: 2026-12-13
 license: GPL-3.0-or-later
