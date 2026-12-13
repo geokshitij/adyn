@@ -1,0 +1,146 @@
+# The 2021 Chamoli rock-ice avalanche and debris flow, Ronti Gad, Rishiganga and Dhauliganga, Uttarakhand, India.
+# The friction rule, the material and the erosion bed are those of cases/lhende_2026/case.toml; the drags (beta, xi) are
+# fitted to the Chamoli arrivals. The blind run with the Lhende drags is in README.md, with the sources and the build
+# steps. Distances along the path are over the ground from the centre of the release (P1); zone limits are map km or
+# profile points.
+
+name = "Chamoli 2021"
+
+[profile]
+file = "profile_points.txt"
+distance = "travel"
+first_point_map_km = 0.0
+
+[start]
+velocity = 0.0
+
+[defaults]
+gamma = 0.4074          # fluid to solid density ratio, 1100 / 2700
+K = 1.0                 # earth pressure coefficient
+h_g = -0.005            # free-surface gradient
+
+# ---- zones of material along the path, by the Lhende rule ----
+# face to the foot of the cliff, avalanche reach to the junction with the main river, river below; the drag of the
+# river steps from xi_middle to xi_lower at the first section end below the change of flow type (here the change from
+# debris flow to flood on entering the Dhauliganga, Cook et al. 2021)
+[[zone]]
+name = "face"           # release face, bedrock and ice: no erosion
+to_point = "P2"         # foot of the face on the floor of Ronti Gad
+delta = 25.0            # basal friction angle, deg
+alpha_s = 0.60          # solid volume fraction
+beta = "beta_above_border"
+xi = "xi_upper"
+
+[[zone]]
+name = "avalanche"      # Ronti Gad; no tributary of 10 km2 or more joins above the junction
+from_point = "P2"
+to_point = "P5"         # Ronti Gad-Rishiganga junction (91 km2 joins 576 km2)
+delta = 15.0
+alpha_s = 0.60
+beta = "beta_above_border"
+xi = "xi_upper"
+
+[[zone]]
+name = "river"          # Rishiganga
+from_point = "P5"
+to_point = "P7"         # first section end below the Rishiganga-Dhauliganga junction
+delta = 1.0
+alpha_s = 0.40
+beta = "beta_below_border"
+xi = "xi_middle"
+
+[[zone]]
+name = "river lower"    # Dhauliganga and Alaknanda
+from_point = "P7"
+delta = 1.0
+alpha_s = 0.40
+beta = "beta_below_border"
+xi = "xi_lower"
+
+# ---- erosion of the bed (Pudasaini and Krautblatter, 2021), as Lhende ----
+[erosion]
+on = true
+flow_density = 2700.0
+bed = { density = 2000.0, alpha_s = 0.5, gamma = 0.5, delta = 10.0 }
+exclude_zones = ["face"]
+
+# ---- free parameters: start values are the values fitted to Chamoli (beta: avel fit --model mass-point; xi: avel fit) ----
+[parameters.beta_above_border]   # mass-point drag, 1/m
+start = 0.0009543021091712691
+min = 1e-5
+max = 0.05
+
+[parameters.beta_below_border]
+start = 0.0022262139050287185
+min = 1e-5
+max = 0.05
+
+[parameters.xi_upper]            # Voellmy coefficient of the packet model, m/s2
+start = 132.71855053039837
+min = 10.0
+max = 10000.0
+
+[parameters.xi_middle]
+start = 176.11103157837078
+min = 10.0
+max = 10000.0
+
+[parameters.xi_lower]
+start = 145.27014916495318
+min = 10.0
+max = 10000.0
+
+# ---- observed front arrivals, seconds after the detachment at 04:51:14 UTC (Cook et al. 2021) ----
+[observations]
+front_lead_m = 511      # the front of the mass point is this far ahead of its centre of mass (toe of the release)
+
+[[observations.arrival]]
+name = "Valley floor"
+map_km = 2.70           # end of reach P0 of Shugar et al. (2021); impact on the valley floor, seismic, 55 to 58 s
+time_s = 56
+
+[[observations.arrival]]
+name = "Dhauliganga"
+map_km = 17.80          # 1.2 km below the Rishiganga-Dhauliganga junction; PlanetScope image 05:01:52 UTC
+time_s = 638
+
+[[observations.arrival]]
+name = "Tapovan"
+map_km = 22.70          # middle of reach P3 of Shugar et al. (2021); videos, 10:38 to 10:39 IST
+time_s = 1036
+
+[[observations.arrival]]
+name = "Joshimath"
+map_km = 34.30          # highway bridge 2 km below the Dhauliganga-Alaknanda junction; PlanetScope image 05:28:33 UTC
+time_s = 2239
+
+# ---- release and flow width (packet model) ----
+[release]
+volume_m3 = 26.9e6      # rock and ice, Shugar et al. (2021)
+area_m2 = 283500        # scar: loss of more than 20 m in the DoD of Shean et al. (2021)
+crown_m = -272.5
+toe_m = 511.2
+crown_elevation_m = 5596.5
+toe_elevation_m = 4964.4
+bands = "release_bands.csv"         # volume lost per 50 m height band of the scar (DoD), scaled to volume_m3
+band_height_m = 50.0
+smoothing_m = 100.0
+
+[width]
+file = "flood_width.csv"            # valley-floor width from GLO-30 (ground at most 30 m above the bed) per map km
+release_width_to_point = "P2"       # above P2 the flow has the release width
+smoothing_km = 3.0                  # moving average of the width over 3 km
+
+[map]                   # optional, for `avel animate --view map`
+dem = "dem_90m.tif"     # GLO-30 at 90 m, UTM 44N
+path = "path_xy.csv"    # flow path: x_m, y_m, map_km
+contour_m = 250
+outline = "scar_outline.geojson"
+
+[packets]
+n = 115
+dt_s = 0.25
+end_min = 60
+front_fraction = 0.05
+min_depth_m = 1.0
+min_kernel_m = 5.0

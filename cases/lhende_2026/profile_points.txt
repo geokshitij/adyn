@@ -1,0 +1,20 @@
+# Long profile of the Lhende 2026 flow path as straight sections.
+# point, distance along the path over the ground from the centre of mass of the release [km], bed elevation [m], place
+# Elevations: Copernicus GLO-30 (EGM2008), made non-rising downstream; P1 and P2 from the Pleiades DoD, shifted by +31.4 m to GLO-30.
+P1       0.00   4816  centre of mass
+P2       1.62   3780  base of the cliff
+P3       5.00   3400  slope break
+P4       6.18   3091  foot of the step
+P5      12.14   2365  gorge entrance
+P6      21.62   1804  border
+P7      24.88   1687  Timure
+P8      34.38   1431  Syabrubesi
+P9      39.23   1333  top of the flat
+P10     41.63   1259  foot of the drop
+P11     53.44    859  Mailung
+P12     57.04    770  end of the gorge
+P13     67.94    579  Betrawati
+P14     76.44    503  Bidur
+P15     84.24    460  Devighat
+P16     97.04    412  bend of the profile
+P17    101.74    406  Galchhi

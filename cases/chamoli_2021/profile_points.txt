@@ -1,0 +1,15 @@
+# Long profile of the Chamoli 2021 flow path as straight sections, traced by `avel build` on Copernicus GLO-30 at 30 m
+# (EGM2008), made non-rising downstream.
+# point, distance along the path over the ground from the centre of the release (P1) [km], bed elevation [m], place
+P1       0.000    5375  centre of the release
+P2       3.181    3793  valley floor of Ronti Gad
+P3       5.945    3363
+P4       8.756    2830
+P5      11.944    2342  Ronti Gad-Rishiganga junction
+P6      15.828    2009
+P7      19.671    1851  below the Rishiganga-Dhauliganga junction
+P8      29.003    1672
+P9      33.510    1420  below the Dhauliganga-Alaknanda junction (Vishnuprayag)
+P10     38.521    1318
+P11     50.552    1125
+P12     81.154     837

@@ -1,0 +1,78 @@
+# AVEL
+
+Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, in seconds.
+
+AVEL follows the flow down a long profile with the exact solutions of the landslide velocity equation of Pudasaini
+(2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
+packets give the flow depth along the path, the length of the moving mass and the time it takes to pass each place.
+
+[Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/avel/blob/main/examples/avel_colab.ipynb)
+
+## Install
+
+```
+git clone https://github.com/geokshitij/avel.git
+cd avel
+pip install .
+```
+
+Optional extras: `".[gui]"` (browser interface), `".[video]"` and `".[map]"` (MP4 animations), `".[build]"` (cases
+from a DEM), `".[test]"`.
+
+## Run
+
+```
+avel run cases/lhende_2026/case.toml --out results     # arrival times and output files
+avel figures cases/lhende_2026/case.toml                 # figures in ./figures
+avel fit cases/lhende_2026/case.toml --workers 8         # fit the drag to the observed arrivals
+avel animate cases/lhende_2026/case.toml --out flow.mp4  # map video (optional)
+avel gui cases/lhende_2026/case.toml                     # browser interface
+```
+
+`--out` writes `results.json` (arrival times and errors), `fields.nc` (depth, velocity and discharge along the path
+in time), `hydrographs.csv` (at each observation place) and `along_path.csv` (peaks, arrival and passage time per km).
+
+From Python:
+
+```python
+import avel
+case = avel.Case.from_file("cases/lhende_2026/case.toml")
+mp = case.run_mass_point()
+res = avel.PacketModel(case).simulate(save_every_s=10)
+```
+
+## Cases
+
+| Case | Event | Arrivals |
+|---|---|---|
+| `cases/lhende_2026` | 2026 Lhende rock-ice avalanche and flood, Nepal, 102 km | within 6 % at four places |
+| `cases/chamoli_2021` | 2021 Chamoli rock-ice avalanche, India, 35 km | within 2 % at four places |
+
+The drag ξ is fitted to the observed arrivals of each event. A new case needs a DEM, the release (outline and volume,
+or a DEM of difference) and, for fitting, observed arrival times:
+
+```
+avel build cases/my_event --dem dem.tif --outline scar.geojson --volume 25e6 --observations arrivals.csv
+```
+
+Every input of a case is in its `case.toml`; see `docs/inputs.md`.
+
+## Tests
+
+```
+pip install ".[test]"
+pytest
+```
+
+## References
+
+- S. P. Pudasaini (2026). The complete landslide velocity. Eur. Phys. J. Plus 141, 801.
+  https://doi.org/10.1140/epjp/s13360-026-07969-y
+- S. P. Pudasaini and M. Krautblatter (2021). The mechanics of landslide mobility with erosion. Nat. Commun. 12, 6793.
+  https://doi.org/10.1038/s41467-021-26959-5
+- S. McDougall and O. Hungr (2004). A model for the analysis of rapid landslide motion across three-dimensional
+  terrain. Can. Geotech. J. 41, 1084–1097. https://doi.org/10.1139/t04-052
+
+## License
+
+GPL-3.0-or-later. See `LICENSE`. Please cite AVEL with `CITATION.cff`.

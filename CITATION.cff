@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use AVEL, please cite it as below."
+title: "AVEL: analytical velocity and depth of rock-ice avalanches and debris flows along their path"
+authors:
+  - family-names: Dahal
+    given-names: Kshitij
+version: 0.1.0
+date-released: 2026-12-13
+license: GPL-3.0-or-later
+repository-code: "https://github.com/geokshitij/avel"
+references:
+  - type: article
+    authors:
+      - family-names: Pudasaini
+        given-names: Shiva P.
+    title: "The complete landslide velocity"
+    journal: "The European Physical Journal Plus"
+    volume: 141
+    year: 2026
+    doi: "10.1140/epjp/s13360-026-07969-y"

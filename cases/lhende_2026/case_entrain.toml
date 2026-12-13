@@ -1,0 +1,160 @@
+# The 2026 Lhende rock-ice avalanche and flood, Langtang, Nepal: the default case (case.toml) with entrainment of the
+# valley fill below the border. Everything else is as in case.toml.
+# Distances along the path are over the ground from the centre of mass of the release (P1). Zone limits are map km
+# (horizontal distance in the frame of first_point_map_km) or profile points.
+
+name = "Lhende 2026"
+
+[profile]
+file = "profile_points.txt"
+distance = "travel"
+first_point_map_km = -0.526
+
+[start]
+velocity = 0.0
+
+[defaults]
+gamma = 0.4074          # fluid to solid density ratio, 1100 / 2700
+K = 1.0                 # earth pressure coefficient
+h_g = -0.005            # free-surface gradient
+
+# ---- zones of material along the path ----
+[[zone]]
+name = "face"           # release face, bedrock and ice: no erosion
+to_km = 0.7194332579468077      # P2, foot of the cliff
+delta = 25.0            # basal friction angle, deg
+alpha_s = 0.60          # solid volume fraction
+beta = "beta_above_border"
+xi = "xi_upper"
+
+[[zone]]
+name = "avalanche"
+from_km = 0.7194332579468077
+to_km = 11.132444856961047      # P5, gorge entrance
+delta = 15.0
+alpha_s = 0.60
+beta = "beta_above_border"
+xi = "xi_upper"
+
+[[zone]]
+name = "gorge"          # mass point: small drag, set so that the front reaches the border at 50 m/s; packets: the upstream xi
+from_km = 11.132444856961047
+to_km = 20.6            # Lende-Kerung junction at the border
+delta = 15.0
+alpha_s = 0.60
+beta = 2.31e-5
+xi = "xi_upper"         # no special gorge value in the packet model
+
+[[zone]]
+name = "river"
+from_km = 20.6
+to_point = "P9"         # first section end below the change from debris flow to hyperconcentrated flow
+delta = 1.0
+alpha_s = 0.40
+beta = "beta_below_border"
+xi = "xi_middle"
+entrain_k = 1e-4        # bed lowering per metre of flow that passes: about 3.5 m under the 30 to 40 km of flow that passes
+entrain_max_depth_m = 4.0       # the Bhotekoshi floor was lowered by 3 to 4 m
+
+[[zone]]
+name = "river lower"
+from_point = "P9"
+delta = 1.0
+alpha_s = 0.40
+beta = "beta_below_border"
+xi = "xi_lower"
+entrain_k = 1e-4        # bed lowering per metre of flow that passes: about 3.5 m under the 30 to 40 km of flow that passes
+entrain_max_depth_m = 4.0       # the Bhotekoshi floor was lowered by 3 to 4 m
+
+# ---- erosion of the bed (Pudasaini and Krautblatter, 2021) ----
+[erosion]
+on = true
+flow_density = 2700.0
+bed = { density = 2000.0, alpha_s = 0.5, gamma = 0.5, delta = 10.0 }
+exclude_zones = ["face"]
+
+# ---- entrainment: volume growth of the packets (zones with entrain_k) ----
+[entrainment]
+on = true
+bed_cell_m = 100.0      # length of the bed cells that hold the erodible volume
+
+# ---- free parameters: start values are the fitted values ----
+[parameters.beta_above_border]   # mass-point drag, 1/m
+start = 0.000398289457133181
+min = 1e-5
+max = 0.05
+
+[parameters.beta_below_border]
+start = 0.0007864907741523715
+min = 1e-5
+max = 0.05
+
+[parameters.xi_upper]            # Voellmy coefficient of the packet model, m/s2
+start = 963.195958200043
+min = 10.0
+max = 10000.0
+
+[parameters.xi_middle]
+start = 363.7221844900484
+min = 10.0
+max = 10000.0
+
+[parameters.xi_lower]
+start = 736.9005963839106
+min = 10.0
+max = 10000.0
+
+# ---- observed front arrivals ----
+[observations]
+front_lead_m = 684      # the front of the mass point is this far ahead of its centre of mass
+
+[[observations.arrival]]
+name = "Border"
+map_km = 20.61          # DHM gauge 446.22 at Rasuwagadhi; Gyirong camera
+time_s = 420
+
+[[observations.arrival]]
+name = "Syabrubesi"
+map_km = 33.66          # DHM gauge 446.25
+time_s = 1080
+
+[[observations.arrival]]
+name = "Betrawati"
+map_km = 68.25          # residents' video
+time_s = 2940
+
+[[observations.arrival]]
+name = "Galchhi"
+map_km = 100.62         # Landsat 9 flood front
+time_s = 6960
+
+# ---- release and flow width (packet model) ----
+[release]
+volume_m3 = 115e6
+area_m2 = 0.819e6
+crown_m = -457.0
+toe_m = 684.0
+crown_elevation_m = 5190.0
+toe_elevation_m = 4350.0
+bands = "release_dod_bands.csv"     # volume lost per 50 m height band of the scar (Pleiades DoD)
+band_height_m = 50.0
+smoothing_m = 100.0
+
+[width]
+file = "flood_width.csv"            # width of the mapped flood extent per map km
+release_width_to_point = "P2"       # above P2 the flow has the release width
+smoothing_km = 3.0                  # moving average of the width over 3 km
+
+[map]                   # optional, for `avel animate --view map`
+dem = "dem_90m.tif"     # GeoTIFF, metres, the same projected coordinates as the path
+path = "path_xy.csv"    # flow path: x_m, y_m, map_km
+contour_m = 250
+outline = "scar_outline.geojson"   # optional: release outline, drawn as the source
+
+[packets]
+n = 115                 # 1 Mm3 per packet; results change by about 1 % between 81 and 321 packets
+dt_s = 0.25
+end_min = 140
+front_fraction = 0.05
+min_depth_m = 1.0
+min_kernel_m = 5.0
