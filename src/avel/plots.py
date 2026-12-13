@@ -107,7 +107,7 @@ def _fields(model, res, t_from_s=0.0, every_s=20.0, nq=60):
     return tuple(np.array(a) for a in (T, X, U, H))
 
 
-def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(24, -58), x_end=None):
+def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(24, -58), x_end=None, y_lower=-0.12):
     """Velocity (A) and depth (B) along the path at equal times, each curve drawn at its own time (the long axis).
     The colour along each curve is the value itself: speed in A, depth in B."""
     from mpl_toolkits.mplot3d.art3d import Line3DCollection
@@ -126,7 +126,7 @@ def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(2
     for j, (letter, zlab, cmap) in enumerate(panels):
         vmax = max(float(np.max(c[2 + j])) for c in curves)
         nrm = Normalize(0, float(np.ceil(vmax / 10) * 10))   # axis to the largest value, rounded up to 10
-        ax = fig.add_axes([0.0, 0.40 if j == 0 else -0.12, 0.92, 0.72], projection="3d")
+        ax = fig.add_axes([0.0, 0.40 if j == 0 else y_lower, 0.92, 0.72], projection="3d")
         ax.patch.set_alpha(0)
         for T, xk, uk, hk in curves[::-1]:                   # far slices first
             zk = uk if j == 0 else hk
@@ -145,7 +145,7 @@ def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(2
             axis.pane.set_edgecolor("white")
         ax.view_init(elev=view[0], azim=view[1])
         ax.text2D(-0.255, 0.62, letter, transform=ax.transAxes, fontsize=fs + 2)   # above the u and h labels
-        cax = fig.add_axes([0.93, (0.58 if j == 0 else 0.07), 0.018, 0.22])
+        cax = fig.add_axes([0.93, (0.58 if j == 0 else y_lower + 0.19), 0.018, 0.22])
         cb = fig.colorbar(plt.cm.ScalarMappable(norm=nrm, cmap=cmap), cax=cax); cb.set_label(zlab)
     fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.05); plt.close(fig)
     _trim(path)
@@ -309,8 +309,9 @@ def case_figure(case, mp, model, res, path, every_min=None):
         a, b = os.path.join(tmp, "a.png"), os.path.join(tmp, "b.png")
         with plt.rc_context({"font.size": 14, "axes.labelsize": 14, "xtick.labelsize": 14, "ytick.labelsize": 14}):
             _profile_and_velocity(case, mp, x_end, a, fs=14); _trim(a)
-            deforming_mass_3d(model, res, b, times=times, letters="CD", fs=14, x_end=x_end)
+            deforming_mass_3d(model, res, b, times=times, letters="CD", fs=14, x_end=x_end, y_lower=-0.02)
         ia, ib = plt.imread(a)[..., :3], plt.imread(b)[..., :3]
     w = max(ia.shape[1], ib.shape[1])
     pad = lambda im: np.pad(im, ((0, 0), (0, w - im.shape[1]), (0, 0)), constant_values=1.0)
-    plt.imsave(path, np.vstack([pad(ia), np.ones((60, w, 3)), pad(ib)]), dpi=300)
+    plt.imsave(path, np.vstack([pad(ia), np.ones((30, w, 3)), pad(ib)]), dpi=300)
+    _squeeze_rows(path, keep=30)                                    # empty bands of the 3-D panels
