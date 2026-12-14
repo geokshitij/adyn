@@ -13,7 +13,7 @@ except ModuleNotFoundError:
     import tomli as _toml
 
 DIR = os.path.join(os.path.dirname(__file__), "..", "cases", "lhende_2026")
-CASE = os.path.join(DIR, "case.toml")
+CASE = os.path.join(DIR, "case_entrain.toml")   # with its entrainment taken out: the Lhende case with the Voellmy drag
 
 # Front times [s] of the Lhende case with packets of fixed volume, before volume growth was added to the code
 # (21 packets, step 0.5 s; and the default 115 packets, step 0.25 s).
@@ -21,10 +21,19 @@ FIXED_VOLUME_COARSE = [440.0422591221878, 1102.9199682958135, 3118.054183066248,
 FIXED_VOLUME_FULL = [429.66963756553156, 1078.495952505349, 2927.8366834302383, 6564.839281017799]
 
 
+def reference_cfg():
+    """The Lhende case with the Voellmy packet drag and no entrainment, the case these reference numbers were made with."""
+    with open(CASE, "rb") as f:
+        c = _toml.load(f)
+    c.pop("entrainment", None)
+    for z in c["zone"]:
+        z.pop("entrain_k", None); z.pop("entrain_max_depth_m", None)
+    return c
+
+
 @pytest.fixture(scope="module")
 def cfg():
-    with open(CASE, "rb") as f:
-        return _toml.load(f)
+    return reference_cfg()
 
 
 def make(cfg, entrain_k=None, max_depth=None, end_min=None):
@@ -54,13 +63,13 @@ def test_volume_is_kept_with_entrainment_off(cfg):
 
 def test_lhende_unchanged_with_entrainment_off():
     """Bit-identical to the fixed-volume code."""
-    res = PacketModel(Case.from_file(CASE), n=21, dt=0.5).simulate()
+    res = PacketModel(make(reference_cfg()), n=21, dt=0.5).simulate()
     assert [r["front_s"] for r in res.rows] == FIXED_VOLUME_COARSE
 
 
 @pytest.mark.slow
 def test_lhende_unchanged_with_entrainment_off_full():
-    res = PacketModel(Case.from_file(CASE)).simulate()
+    res = PacketModel(make(reference_cfg())).simulate()
     assert [r["front_s"] for r in res.rows] == FIXED_VOLUME_FULL
 
 

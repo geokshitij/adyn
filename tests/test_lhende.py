@@ -23,8 +23,21 @@ def test_mass_point_arrivals(case):
 
 @pytest.mark.slow
 def test_packet_front_times(case):
-    m = PacketModel(case)                           # default: 115 packets, width smoothed over 3 km, no special gorge drag
+    m = PacketModel(case)                           # default: 115 packets, fixed drag per zone, to 400 min
+    assert m.drag == "fixed"
     rows = m.simulate().rows
-    assert np.allclose([r["front_s"] for r in rows], [429.7, 1078.5, 2927.8, 6564.8], atol=1.0)
-    assert np.allclose([r["passage_10_90_min"] for r in rows], [18.3, 33.2, 53.6, 26.0], atol=0.1)
-    assert np.allclose([r["share_reaching"] for r in rows], [1.0, 1.0, 0.90, 0.38], atol=0.01)
+    assert np.allclose([r["front_s"] for r in rows], [418, 1041, 3137, 6684], atol=1.0)
+    assert np.allclose([r["passage_10_90_min"] for r in rows], [10.5, 12.8, 18.9, 50.9], atol=0.1)
+    assert np.allclose([r["share_reaching"] for r in rows], [1.0, 1.0, 1.0, 1.0], atol=0.01)
+
+
+def test_velocity_in_time(case):
+    """The time solution: time rises along the path, the speed starts from rest, and the arrival times read from
+    t(x) are those of the run. Without erosion the mass stops before the border."""
+    r = case.run_mass_point()
+    assert r.t[0] == 0.0 and r.u[0] == 0.0 and np.all(np.diff(r.t) >= 0)
+    for name, x, obs, model in r.arrivals:
+        assert np.isclose(np.interp(x - case.front_lead, r.x, r.t), model)
+    r0 = case.run_mass_point(erosion=False)
+    border = [p["x"] for p in case.places if p["name"] == "Border"][0]
+    assert r0.x[-1] < border < r.x[-1]

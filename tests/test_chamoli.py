@@ -43,4 +43,4 @@ def test_packets_run_coarse(case):
 @pytest.mark.slow
 def test_packet_front_times(case):
     rows = PacketModel(case).simulate().rows
-    assert np.allclose([r["front_s"] for r in rows], [55.6, 632.9, 1025.0, 2195.1], atol=1.0)
+    assert np.allclose([r["front_s"] for r in rows], [56, 628, 1044, 2212], atol=1.0)

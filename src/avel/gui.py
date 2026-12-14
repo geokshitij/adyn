@@ -20,7 +20,7 @@ import numpy as np
 import streamlit as st
 from matplotlib.figure import Figure
 
-from avel import Case, PacketModel, fit_xi, outputs, plots
+from avel import Case, PacketModel, fit_packets, outputs, plots
 
 HERE = Path(__file__).resolve().parent
 ARG = next((a for a in sys.argv[1:] if a.endswith(".toml")), None)     # case file given on the command line
@@ -227,7 +227,10 @@ def edit_inputs(cfg):
         for z in new.get("zone", []):
             if "h_g" in z:
                 z["h_g"] = 0.0
-    if any(z.get("xi", new.get("defaults", {}).get("xi")) is not None for z in new.get("zone", [])):
+    if any(z.get("packet_beta", new.get("defaults", {}).get("packet_beta")) is not None for z in new.get("zone", [])):
+        with st.expander("Packet drag β [m⁻¹]", expanded=True):
+            zone_inputs(new, "packet_beta", 1e-4, "%.2e", lo=1e-7)
+    elif any(z.get("xi", new.get("defaults", {}).get("xi")) is not None for z in new.get("zone", [])):
         with st.expander("Drag ξ (Voellmy) [m s⁻²]", expanded=True):
             zone_inputs(new, "xi", 10.0, "%.1f", lo=1.0)
     with st.expander("Friction angle δ per zone [deg]"):
@@ -260,14 +263,15 @@ def sidebar():
             st.session_state["job"] = job
         if st.session_state.get("job") not in (None, job):
             st.caption("Inputs changed: press Run to update the results.")
-        xi_names = [k for k in case.free if k.startswith("xi")]
-        if st.button("Fit drag ξ to the observations", key="fit", disabled=not (xi_names and case.places)):
+        prefix = "packet_beta" if any(k.startswith("packet_beta") for k in case.free) else "xi"
+        xi_names = [k for k in case.free if k.startswith(prefix)]
+        if st.button("Fit the packet drag to the observations", key="fit", disabled=not (xi_names and case.places)):
             workers = min(8, os.cpu_count() or 1)
             with st.spinner("Fitting %s with %d workers on coarse runs (41 packets, 0.5 s step): several minutes."
                             % (", ".join(xi_names), workers)):
-                params, cost = fit_xi(Case(new, case.base), workers=workers)
+                params, cost = fit_packets(Case(new, case.base), names=xi_names, workers=workers)
             st.session_state["fitted_inputs"] = {"in:p:" + k: v for k, v in params.items()}
-            st.session_state["fit_note"] = "Fitted: " + ", ".join("%s = %.1f" % kv for kv in params.items()) + \
+            st.session_state["fit_note"] = "Fitted: " + ", ".join("%s = %.4g" % kv for kv in params.items()) + \
                                            " (cost %.4f). Press Run to see the result." % cost
             st.rerun()
         if "fit_note" in st.session_state:

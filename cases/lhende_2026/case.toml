@@ -24,7 +24,7 @@ to_km = 0.7194332579468077      # P2, foot of the cliff
 delta = 25.0            # basal friction angle, deg
 alpha_s = 0.60          # solid volume fraction
 beta = "beta_above_border"
-xi = "xi_upper"
+packet_beta = "packet_beta_upper"
 
 [[zone]]
 name = "avalanche"
@@ -33,16 +33,16 @@ to_km = 11.132444856961047      # P5, gorge entrance
 delta = 15.0
 alpha_s = 0.60
 beta = "beta_above_border"
-xi = "xi_upper"
+packet_beta = "packet_beta_upper"
 
 [[zone]]
-name = "gorge"          # mass point: small drag, set so that the front reaches the border at 50 m/s; packets: the upstream xi
+name = "gorge"          # mass point: small drag, set so that the front reaches the border at 50 m/s; packets: the upstream drag
 from_km = 11.132444856961047
 to_km = 20.6            # Lende-Kerung junction at the border
 delta = 15.0
 alpha_s = 0.60
 beta = 2.31e-5
-xi = "xi_upper"         # no special gorge value in the packet model
+packet_beta = "packet_beta_upper"  # no special gorge value in the packet model
 
 [[zone]]
 name = "river"
@@ -51,7 +51,7 @@ to_point = "P9"         # first section end below the change from debris flow to
 delta = 1.0
 alpha_s = 0.40
 beta = "beta_below_border"
-xi = "xi_middle"
+packet_beta = "packet_beta_middle"
 
 [[zone]]
 name = "river lower"
@@ -59,7 +59,7 @@ from_point = "P9"
 delta = 1.0
 alpha_s = 0.40
 beta = "beta_below_border"
-xi = "xi_lower"
+packet_beta = "packet_beta_lower"
 
 # ---- erosion of the bed (Pudasaini and Krautblatter, 2021) ----
 [erosion]
@@ -79,20 +79,20 @@ start = 0.0007864907741523715
 min = 1e-5
 max = 0.05
 
-[parameters.xi_upper]            # Voellmy coefficient of the packet model, m/s2
-start = 963.195958200043
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_upper]   # drag of the packet model, 1/m, constant per zone, fitted with avel fit
+start = 0.000323
+min = 1e-6
+max = 0.05
 
-[parameters.xi_middle]
-start = 363.7221844900484
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_middle]
+start = 0.000951
+min = 1e-6
+max = 0.05
 
-[parameters.xi_lower]
-start = 736.9005963839106
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_lower]
+start = 0.00107
+min = 1e-6
+max = 0.05
 
 # ---- observed front arrivals ----
 [observations]
@@ -144,7 +144,7 @@ outline = "scar_outline.geojson"   # optional: release outline, drawn as the sou
 [packets]
 n = 115                 # 1 Mm3 per packet; results change by about 1 % between 81 and 321 packets
 dt_s = 0.25
-end_min = 140
+end_min = 400           # long enough for the whole volume to pass Galchhi
 front_fraction = 0.05
 min_depth_m = 1.0
 min_kernel_m = 5.0

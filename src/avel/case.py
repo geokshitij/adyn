@@ -21,7 +21,7 @@ try:
 except ModuleNotFoundError:                     # Python < 3.11
     import tomli as _toml
 
-ZONE_KEYS = ("delta", "alpha_s", "gamma", "K", "h_g", "beta", "xi", "alpha", "entrain_k", "entrain_max_depth_m")
+ZONE_KEYS = ("delta", "alpha_s", "gamma", "K", "h_g", "beta", "packet_beta", "xi", "alpha", "entrain_k", "entrain_max_depth_m")
 
 
 @dataclass
@@ -154,9 +154,18 @@ class Case:
         return np.array(out)
 
     # ---- mass point ----
-    def run_mass_point(self, params=None, n=400):
+    def run_mass_point(self, params=None, n=400, erosion=True):
+        """Centre-of-mass solution along the path: velocity u and time t at travel distance x, section by section
+        (space and time solutions of Pudasaini 2026a). erosion=False drops the erosion-induced mobility P_M."""
         params = self.params(params)
-        secs = self.sections(params)
+        if erosion:
+            secs = self.sections(params)
+        else:
+            keep, self.erosion = self.erosion, None
+            try:
+                secs = self.sections(params)
+            finally:
+                self.erosion = keep
         x, u, t = S.track(secs, self.u0, n)
         arr = []
         for p in self.places:

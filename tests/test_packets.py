@@ -9,6 +9,7 @@ from avel import Case, PacketModel
 from avel import solutions as S
 
 CASE = os.path.join(os.path.dirname(__file__), "..", "cases", "lhende_2026", "case.toml")
+VOELLMY = os.path.join(os.path.dirname(__file__), "..", "cases", "lhende_2026", "case_entrain.toml")
 
 
 @pytest.fixture(scope="module")
@@ -51,13 +52,40 @@ def test_width(case):
     assert m.width(np.array([m.w_x[5]]))[0] == pytest.approx(m.w_w[5])
 
 
-def test_voellmy_drag(case):
-    m = PacketModel(case, n=11)
+def test_fixed_drag_is_the_default(case):
+    """A case with packet_beta in its zones runs with that constant drag, whatever the depth."""
+    m = PacketModel(case, n=11, push=False)
+    assert m.drag == "fixed"
+    x = np.array([500.0, 30e3, 60e3]); u = np.array([10.0, 10.0, 10.0]); mv = np.ones(3, bool)
+    _, du = m._rhs(x, u, mv)
+    k = m.section_of(x)
+    assert np.allclose(du, m.alpha[k] - m.beta_p[k] * 100.0)
+    assert m.beta_p[m.section_of(np.array([500.0]))][0] == pytest.approx(case.params()["packet_beta_upper"])
+
+
+def test_fixed_drag_equals_section_drag_with_the_same_values(case):
+    """Fixed packet drags set to the mass-point drags give the run of drag="section"."""
+    m = PacketModel(case, n=11, dt=0.5)
+    m.beta_p = m.beta.copy()
+    a = m.simulate().arrivals
+    b = PacketModel(case, n=11, dt=0.5, drag="section").simulate().arrivals
+    assert np.allclose(a, b, equal_nan=True)
+
+
+def test_voellmy_drag():
+    """drag = "voellmy": beta = g / (xi h), used when the zones set xi and no packet_beta."""
+    m = PacketModel(Case.from_file(VOELLMY), n=11)
+    assert m.drag == "voellmy"
     x = np.array([500.0]); u = np.array([10.0]); mv = np.array([True])
     m.push = False
     _, du = m._rhs(x, u, mv)
     k = m.section_of(x)
     assert du[0] == pytest.approx(m.alpha[k][0] - S.G / (m.xi[k][0] * m.h_min) * 100.0)
+
+
+def test_missing_drag_is_an_error(case):
+    with pytest.raises(ValueError):
+        PacketModel(case, n=11, drag="voellmy")
 
 
 def test_packets_follow_the_exact_solution_without_push(case):

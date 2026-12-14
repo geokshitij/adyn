@@ -26,8 +26,9 @@ def _ffmpeg():
         return exe
 
 
-def animate(model, res, path, fps=24, u_max=100.0, h_max=None):
-    """Write an MP4 of velocity (top) and depth (bottom) along the path. Each saved time of `res` is one frame."""
+def animate(model, res, path, fps=24, u_max=None, h_max=None, dynamic_depth=False):
+    """Write an MP4 of velocity (top) and depth (bottom) along the path. Each saved time of `res` is one frame.
+    With dynamic_depth the velocity and depth axes follow the largest values of the nearby frames; the colours keep one scale."""
     plt.rcParams["animation.ffmpeg_path"] = _ffmpeg()
     x_end = model.edges[-1] / 1e3
     xq = np.linspace(model.release.crown, model.edges[-1], 2000)
@@ -35,7 +36,13 @@ def animate(model, res, path, fps=24, u_max=100.0, h_max=None):
     for i, (xp, mv) in enumerate(zip(res.x, res.moving)):
         H.append(model.depth_and_slope(xq, xp, mv, res.vol_at(i))[0] if mv.sum() >= 2 else np.zeros_like(xq))
     H = np.array(H)
-    h_max = h_max or float(np.ceil(np.percentile(H.max(axis=1), 95) / 10) * 10)
+    late = np.asarray(res.t) >= 60.0                 # after the first minute the release has collapsed
+    h_max = h_max or float(np.ceil(H[late].max() / 10) * 10 if late.any() else np.ceil(H.max() / 10) * 10)
+    peak = H.max(axis=1); w = max(3, len(peak) // 60)
+    h_lim = np.array([max(5.0, 1.15 * peak[max(0, i - w):i + w + 1].max()) for i in range(len(peak))])
+    up = np.array([u[m].max() if m.any() else 0.0 for u, m in zip(res.u, res.moving)])
+    u_max = u_max or float(np.ceil(up.max() / 10) * 10)
+    u_lim = np.array([max(5.0, 1.15 * up[max(0, i - w):i + w + 1].max()) for i in range(len(up))])
 
     fig, (a0, a1) = plt.subplots(2, 1, figsize=(12, 6.75), dpi=160, sharex=True)
     fig.subplots_adjust(left=0.08, right=0.97, top=0.88, bottom=0.11, hspace=0.12)
@@ -45,8 +52,8 @@ def animate(model, res, path, fps=24, u_max=100.0, h_max=None):
         for p in model.case.places:
             a.axvline(p["x"] / 1e3, color="0.85", lw=1, zorder=0)
         a.tick_params(labelsize=14)
-    for p in model.case.places:
-        a0.text(p["x"] / 1e3, u_max * 1.02, p["name"], ha="center", va="bottom", fontsize=13, color="0.35")
+    place_labels = [a0.text(p["x"] / 1e3, u_max * 1.02, p["name"], ha="center", va="bottom", fontsize=13, color="0.35")
+                    for p in model.case.places]
     a0.set_xlim(model.release.crown / 1e3, x_end); a0.set_ylim(0, u_max); a1.set_ylim(0, h_max)
     a0.set_ylabel("Velocity u [m s$^{-1}$]", fontsize=15); a1.set_ylabel("Depth h [m]", fontsize=15)
     a1.set_xlabel("Travel distance x [km]", fontsize=15)
@@ -75,6 +82,10 @@ def animate(model, res, path, fps=24, u_max=100.0, h_max=None):
                 hline.set_segments(sg); hline.set_color(DEPTH_CMAP(nh(0.5 * (hk[k0:k1] + hk[k0 + 1:k1 + 1]))))
             else:
                 hline.set_segments([])
+            if dynamic_depth:
+                a1.set_ylim(0, h_lim[i]); a0.set_ylim(0, u_lim[i])
+                for tx in place_labels:
+                    tx.set_y(u_lim[i] * 1.02)
             title.set_text("t = %d min %02d s" % (t // 60, t % 60))
             writer.grab_frame()
     plt.close(fig)

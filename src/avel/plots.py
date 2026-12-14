@@ -68,6 +68,23 @@ def mass_point_velocity(case, res, path):
     fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
 
 
+def velocity_in_time(case, res, path, res_no_erosion=None):
+    """Velocity of the mass point against time after the release, with the observed front arrivals. With
+    res_no_erosion, the solution without erosion is added as a dashed line."""
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.4))
+    ax.plot(res.t / 60, res.u, color="black", lw=2, label="with erosion" if res_no_erosion is not None else None)
+    if res_no_erosion is not None:
+        ax.plot(res_no_erosion.t / 60, res_no_erosion.u, color="black", lw=1.6, ls="--", label="without erosion")
+        ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.45, 0.98))   # between the place lines
+    top = 1.08 * max(float(res.u.max()), float(res_no_erosion.u.max()) if res_no_erosion is not None else 0.0)
+    for name, _, obs, _ in res.arrivals:
+        ax.axvline(obs / 60, color=OBS_COLOR, lw=1, ls=":", zorder=0)
+        ax.text(obs / 60, 0.97 * top, name + " ", rotation=90, ha="right", va="top", fontsize=11)   # along the line, clear of the others
+    ax.set_xlabel("Time after the release t [min]"); ax.set_ylabel("Velocity u [m s$^{-1}$]")
+    ax.set_xlim(0, res.t[-1] / 60); ax.set_ylim(0, top)
+    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
+
+
 def initial_depth(release, path, letter=None, fs=12, short=False):
     """Measured height bands and the smoothed initial depth along the path."""
     xb, hb, dx = release.bands()
@@ -111,24 +128,27 @@ def deforming_mass_3d(model, res, path, times=None, letters="AB", fs=12, view=(2
     """Velocity (A) and depth (B) along the path at equal times, each curve drawn at its own time (the long axis).
     The colour along each curve is the value itself: speed in A, depth in B."""
     from mpl_toolkits.mplot3d.art3d import Line3DCollection
-    times = np.r_[0.5, np.arange(2.5, 20, 2.5), np.arange(20, 111, 5)] if times is None else np.asarray(times)   # 30 s, every 2.5 min to 20 min, then every 5 min
+    times = np.r_[0.0, 0.5, np.arange(2.5, 20, 2.5), np.arange(20, 111, 5)] if times is None else np.asarray(times)   # 0, 30 s, every 2.5 min to 20 min, then every 5 min
+    RISE = (1 / 6, 1 / 3)                                    # 10 and 20 s: the rise from rest, drawn in the velocity panel only
+    times = np.unique(np.r_[times, RISE])
     times = times[times <= res.t[-1] / 60 + 1e-9]           # only the saved times of the run
     fig = plt.figure(figsize=(WIDTH, 6.2))
     curves = []
     for T in times:
         i = int(np.argmin(np.abs(res.t - 60 * T))); x, u, mv = res.x[i], res.u[i], res.moving[i]
-        if mv.sum() < 3:
+        if mv.sum() < 3 and T > 0:
             continue
         xq = np.linspace(x[mv].min(), x[mv].max(), 600)
         h, _ = model.depth_and_slope(xq, x, mv, res.vol_at(i))
         curves.append((T, xq / 1e3, model.velocity_field(xq, x, u, mv, res.vol_at(i)), h))
     panels = ((letters[0], "u [m s$^{-1}$]", SPEED_CMAP), (letters[1], "h [m]", DEPTH_CMAP))
     for j, (letter, zlab, cmap) in enumerate(panels):
-        vmax = max(float(np.max(c[2 + j])) for c in curves)
+        use = curves if j == 0 else [c for c in curves if not np.any(np.isclose(c[0], RISE))]   # depth: 0, 30 s, ...
+        vmax = max(float(np.max(c[2 + j])) for c in use)
         nrm = Normalize(0, float(np.ceil(vmax / 10) * 10))   # axis to the largest value, rounded up to 10
         ax = fig.add_axes([0.0, 0.40 if j == 0 else y_lower, 0.92, 0.72], projection="3d")
         ax.patch.set_alpha(0)
-        for T, xk, uk, hk in curves[::-1]:                   # far slices first
+        for T, xk, uk, hk in use[::-1]:                   # far slices first
             zk = uk if j == 0 else hk
             tk = np.full_like(xk, T)
             pts = np.column_stack([tk, xk, zk]); seg = np.stack([pts[:-1], pts[1:]], axis=1)
@@ -304,7 +324,7 @@ def case_figure(case, mp, model, res, path, every_min=None):
     t_end = 1.1 * max(p["observed_s"] for p in case.places)
     x_end = min(_x_end_km(model), 5.0 * np.ceil(1.15 * max(p["x"] for p in case.places) / 5000.0))
     step = every_min or (2.5 if t_end < 3600 else 5.0)
-    times = np.r_[0.5, np.arange(step, t_end / 60 + 1e-9, step)]
+    times = np.r_[0.0, 0.5, np.arange(step, t_end / 60 + 1e-9, step)]   # from rest at t = 0
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.png"), os.path.join(tmp, "b.png")
         with plt.rc_context({"font.size": 14, "axes.labelsize": 14, "xtick.labelsize": 14, "ytick.labelsize": 14}):

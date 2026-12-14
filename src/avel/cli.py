@@ -9,7 +9,7 @@ import sys
 from . import plots
 from .case import Case
 from . import outputs
-from .packets import PacketModel, fit_xi
+from .packets import PacketModel, fit_packets
 
 
 def _table(rows, cols):
@@ -75,7 +75,7 @@ def cmd_fit(a):
         r = case.fit_mass_point()
         print({k: float(v) for k, v in r.params.items() if k.startswith("beta")})
     else:
-        params, cost = fit_xi(case, workers=a.workers)
+        params, cost = fit_packets(case, workers=a.workers)
         print(params, "cost %.5f" % cost)
     print("put these values as 'start' in the case file to use them")
 
@@ -83,7 +83,10 @@ def cmd_fit(a):
 def cmd_figures(a):
     case = Case.from_file(a.case)
     os.makedirs(a.out, exist_ok=True)
-    plots.mass_point_velocity(case, case.run_mass_point(), os.path.join(a.out, "mass_point_velocity.png"))
+    mp = case.run_mass_point()
+    plots.mass_point_velocity(case, mp, os.path.join(a.out, "mass_point_velocity.png"))
+    plots.velocity_in_time(case, mp, os.path.join(a.out, "velocity_in_time.png"),
+                           case.run_mass_point(erosion=False) if case.erosion is not None else None)
     model = PacketModel(case, n=a.packets, dt=a.dt)
     plots.initial_depth(model.release, os.path.join(a.out, "initial_depth.png"))
     res = model.simulate(save_every_s=10.0)

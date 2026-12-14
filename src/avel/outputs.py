@@ -87,10 +87,16 @@ def summary(mp, model=None, res=None):
 
 
 def write_run(folder, case, mp, model=None, res=None):
-    """Write results.json and, with a packet run, fields.nc, hydrographs.csv and along_path.csv to folder."""
+    """Write results.json, mass_point.csv (t, x, u of the centre of mass) and, with a packet run, fields.nc,
+    hydrographs.csv and along_path.csv to folder."""
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "results.json"), "w") as f:
         json.dump(summary(mp, model, res), f, indent=1, default=float)
+    with open(os.path.join(folder, "mass_point.csv"), "w", newline="") as f:     # velocity in space and time
+        w = csv.writer(f)
+        w.writerow(["t_s", "x_m", "u_ms"])
+        for ti, xi, ui in zip(mp.t, mp.x, mp.u):
+            w.writerow([f"{ti:.2f}", f"{xi:.1f}", f"{ui:.3f}"])
     if res is not None:
         x, t, h, u, q = fields(model, res)
         write_netcdf(os.path.join(folder, "fields.nc"), x, t, h, u, q, case.name, res.volumes)

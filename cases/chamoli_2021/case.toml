@@ -1,5 +1,5 @@
 # The 2021 Chamoli rock-ice avalanche and debris flow, Ronti Gad, Rishiganga and Dhauliganga, Uttarakhand, India.
-# The friction rule, the material and the erosion bed are those of cases/lhende_2026/case.toml; the drags (beta, xi) are
+# The friction rule, the material and the erosion bed are those of cases/lhende_2026/case.toml; the drags (beta, packet_beta) are
 # fitted to the Chamoli arrivals. The blind run with the Lhende drags is in README.md, with the sources and the build
 # steps. Distances along the path are over the ground from the centre of the release (P1); zone limits are map km or
 # profile points.
@@ -21,7 +21,7 @@ h_g = -0.005            # free-surface gradient
 
 # ---- zones of material along the path, by the Lhende rule ----
 # face to the foot of the cliff, avalanche reach to the junction with the main river, river below; the drag of the
-# river steps from xi_middle to xi_lower at the first section end below the change of flow type (here the change from
+# river steps from packet_beta_middle to packet_beta_lower at the first section end below the change of flow type (here the change from
 # debris flow to flood on entering the Dhauliganga, Cook et al. 2021)
 [[zone]]
 name = "face"           # release face, bedrock and ice: no erosion
@@ -29,7 +29,7 @@ to_point = "P2"         # foot of the face on the floor of Ronti Gad
 delta = 25.0            # basal friction angle, deg
 alpha_s = 0.60          # solid volume fraction
 beta = "beta_above_border"
-xi = "xi_upper"
+packet_beta = "packet_beta_upper"
 
 [[zone]]
 name = "avalanche"      # Ronti Gad; no tributary of 10 km2 or more joins above the junction
@@ -38,7 +38,7 @@ to_point = "P5"         # Ronti Gad-Rishiganga junction (91 km2 joins 576 km2)
 delta = 15.0
 alpha_s = 0.60
 beta = "beta_above_border"
-xi = "xi_upper"
+packet_beta = "packet_beta_upper"
 
 [[zone]]
 name = "river"          # Rishiganga
@@ -47,7 +47,7 @@ to_point = "P7"         # first section end below the Rishiganga-Dhauliganga jun
 delta = 1.0
 alpha_s = 0.40
 beta = "beta_below_border"
-xi = "xi_middle"
+packet_beta = "packet_beta_middle"
 
 [[zone]]
 name = "river lower"    # Dhauliganga and Alaknanda
@@ -55,7 +55,7 @@ from_point = "P7"
 delta = 1.0
 alpha_s = 0.40
 beta = "beta_below_border"
-xi = "xi_lower"
+packet_beta = "packet_beta_lower"
 
 # ---- erosion of the bed (Pudasaini and Krautblatter, 2021), as Lhende ----
 [erosion]
@@ -64,7 +64,7 @@ flow_density = 2700.0
 bed = { density = 2000.0, alpha_s = 0.5, gamma = 0.5, delta = 10.0 }
 exclude_zones = ["face"]
 
-# ---- free parameters: start values are the values fitted to Chamoli (beta: avel fit --model mass-point; xi: avel fit) ----
+# ---- free parameters: start values are the values fitted to Chamoli (beta: avel fit --model mass-point; packet_beta: avel fit) ----
 [parameters.beta_above_border]   # mass-point drag, 1/m
 start = 0.0009543021091712691
 min = 1e-5
@@ -75,20 +75,20 @@ start = 0.0022262139050287185
 min = 1e-5
 max = 0.05
 
-[parameters.xi_upper]            # Voellmy coefficient of the packet model, m/s2
-start = 132.71855053039837
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_upper]   # drag of the packet model, 1/m, constant per zone
+start = 0.00143
+min = 1e-6
+max = 0.05
 
-[parameters.xi_middle]
-start = 176.11103157837078
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_middle]
+start = 0.00261
+min = 1e-6
+max = 0.05
 
-[parameters.xi_lower]
-start = 145.27014916495318
-min = 10.0
-max = 10000.0
+[parameters.packet_beta_lower]
+start = 0.00393
+min = 1e-6
+max = 0.05
 
 # ---- observed front arrivals, seconds after the detachment at 04:51:14 UTC (Cook et al. 2021) ----
 [observations]
@@ -140,7 +140,7 @@ outline = "scar_outline.geojson"
 [packets]
 n = 115
 dt_s = 0.25
-end_min = 60
+end_min = 120
 front_fraction = 0.05
 min_depth_m = 1.0
 min_kernel_m = 5.0

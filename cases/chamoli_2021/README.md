@@ -18,11 +18,11 @@ Shean et al. (2021), the area that lost more than 20 m.
 | | Observed [s] | Mass point [s] | Packets [s] |
 |---|---|---|---|
 | Valley floor | 56 | 55 | 56 |
-| Dhauliganga | 638 | 643 | 633 |
-| Tapovan | 1036 | 1095 | 1025 |
-| Joshimath | 2239 | 2127 | 2195 |
+| Dhauliganga | 638 | 643 | 628 |
+| Tapovan | 1036 | 1095 | 1044 |
+| Joshimath | 2239 | 2127 | 2212 |
 
-With the Lhende drags the fronts arrive 35 to 55 % early, so the drag is set per event.
+With the Lhende packet drags the fronts arrive 33 to 49 % early, so the drag is set per event.
 
 - D. H. Shugar et al. (2021). A massive rock and ice avalanche caused the 2021 disaster at Chamoli, Indian Himalaya.
   Science 373, 300–306. https://doi.org/10.1126/science.abh4455

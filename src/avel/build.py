@@ -17,7 +17,7 @@ PRESETS = {                                   # basal friction angle [deg], soli
     "avalanche": dict(delta=15.0, alpha_s=0.60, erosion=True),
     "river": dict(delta=1.0, alpha_s=0.40, erosion=True),
 }
-DEFAULT_DRAG = dict(beta_upper=4.0e-4, beta_lower=8.0e-4, xi_upper=420.0, xi_lower=680.0)   # Lhende 2026, rounded
+DEFAULT_DRAG = dict(beta_upper=4.0e-4, beta_lower=8.0e-4, packet_beta_upper=3.2e-4, packet_beta_lower=1.0e-3)   # Lhende 2026, rounded
 
 
 # ---- DEM ----
@@ -377,13 +377,13 @@ def build_case(out, dem, outline=None, point=None, volume=None, dod=None, juncti
                 j = int(np.argmin(np.hypot(px - float(r["x"]), py - float(r["y"])))); km = ps[j] / 1000
             obs.append((r["name"], km, float(r["time_s"])))
 
-    def zone(nm, lo, hi, beta, xi, delta=None):
+    def zone(nm, lo, hi, beta, pbeta, delta=None):
         p = PRESETS[nm.split()[0]]
         lines = ["[[zone]]", f'name = "{nm}"']
         if lo is not None: lines.append(f"from_km = {lo}")
         if hi is not None: lines.append(f"to_km = {hi}")
         lines += [f"delta = {round(delta if delta is not None else p['delta'], 2)}", f"alpha_s = {p['alpha_s']}",
-                  f'beta = "{beta}"', f'xi = "{xi}"', ""]
+                  f'beta = "{beta}"', f'packet_beta = "{pbeta}"', ""]
         return "\n".join(lines)
 
     D = DEFAULT_DRAG
@@ -394,14 +394,14 @@ def build_case(out, dem, outline=None, point=None, volume=None, dod=None, juncti
            f"# friction is multiplied by {junction_factor} at each tributary junction; the river starts at the first junction with a",
            "# tributary as large as the main stem and a joined catchment of 500 km2" + (" (here set by the user)" if junction_km is not None else ""),
            "# junctions found (map km, main-stem km2, tributary km2): " + ", ".join("%.1f %.0f %.0f" % (a / 1000, b, c) for a, b, c in juncs[:12]),
-           zone("face", None, round(face_end, 4), "beta_upper", "xi_upper"),
-           *[zone(f"avalanche {k + 1}", round(a / 1000, 4), round(b / 1000, 4), "beta_upper", "xi_upper", d)
+           zone("face", None, round(face_end, 4), "beta_upper", "packet_beta_upper"),
+           *[zone(f"avalanche {k + 1}", round(a / 1000, 4), round(b / 1000, 4), "beta_upper", "packet_beta_upper", d)
              for k, (a, b, d) in enumerate(reach)],
-           zone("river", round(river_m / 1000, 4), None, "beta_lower", "xi_lower"),
+           zone("river", round(river_m / 1000, 4), None, "beta_lower", "packet_beta_lower"),
            "[erosion]", "on = true", "flow_density = 2700.0",
            "bed = { density = 2000.0, alpha_s = 0.5, gamma = 0.5, delta = 10.0 }", 'exclude_zones = ["face"]', ""]
     for k, v in D.items():
-        lo, hi = (1e-5, 0.05) if k.startswith("beta") else (10.0, 10000.0)
+        lo, hi = (1e-5, 0.05) if k.startswith("beta") else (1e-6, 0.05)
         txt += [f"[parameters.{k}]", f"start = {v}", f"min = {lo}", f"max = {hi}", ""]
     txt += ["[observations]", f"front_lead_m = {toe_m:.0f}", ""]
     for nm, km, ts in obs:

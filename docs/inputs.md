@@ -51,7 +51,10 @@ The run reports the released, entrained and final volume (`avel run`, `results.j
 | Input | Unit | Used by | Lhende 2026 |
 |---|---|---|---|
 | β per zone | 1/m | mass point | 2 fitted, 1 set |
-| ξ per zone (Voellmy) | m/s² | packets | 3 fitted, 1 set |
+| β per zone (packets) | 1/m | packets | 3 fitted |
+
+In the case file the mass-point drag is the zone key `beta` and the packet drag is `packet_beta`, a number or the
+name of a free parameter. `[packets] drag = "voellmy"` uses β = g / (ξ h) with the zone key `xi` instead.
 
 ## 5. Release (required for the packets)
 

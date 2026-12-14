@@ -1,10 +1,10 @@
 """AVEL: analytical velocity and depth of a landslide along its path."""
 from .case import Case
-from .packets import PacketModel, fit_xi
+from .packets import PacketModel, fit_packets, fit_xi
 from .release import Release
 
 __version__ = "0.1.0"
-__all__ = ["Case", "PacketModel", "Release", "fit_xi", "run"]
+__all__ = ["Case", "PacketModel", "Release", "fit_packets", "fit_xi", "run"]
 
 
 def run(case, packets=True, **kw):

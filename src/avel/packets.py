@@ -6,7 +6,9 @@ The release is cut into N packets of equal volume V/N. Each packet i moves by th
 
 where k is the section of the packet, alpha_k the net driving force of the section (erosion included, with the
 free-surface gradient of the case), lambda_k = d alpha / d h_g, so that the packet feels the extra surface slope dh/dx
-of the flow itself, and beta_i = g / (xi_k h_i) the Voellmy drag at the depth h_i of the packet. The depth is
+of the flow itself, and beta_i the drag. By default (drag="fixed") beta_i = beta_k, a constant per zone set by the
+zone key `packet_beta`, the same for every packet in the section. drag="voellmy" uses beta_i = g / (xi_k h_i) at the
+depth h_i of the packet instead. The depth is
 
     h(x) = (V/N) / W(x) sum_j K(x - x_j),    K a Gaussian of width l = 2 L / N_moving,
 
@@ -61,7 +63,7 @@ class PacketResult:
 
 
 class PacketModel:
-    def __init__(self, case, params=None, n=None, dt=None, drag="voellmy", push=True):
+    def __init__(self, case, params=None, n=None, dt=None, drag=None, push=True):
         cfg = case.cfg.get("packets", {})
         self.case = case
         self.params = case.params(params)
@@ -72,7 +74,11 @@ class PacketModel:
         self.front_q = 100.0 * cfg.get("front_fraction", 0.05)
         self.h_min = cfg.get("min_depth_m", 1.0)
         self.l_min = cfg.get("min_kernel_m", 5.0)
-        self.drag, self.push = drag, push
+        self.push = push
+        has_pb = any(pc.values["packet_beta"] is not None for pc in case.pieces)
+        self.drag = drag or cfg.get("drag") or ("fixed" if has_pb else "voellmy")
+        if self.drag not in ("fixed", "voellmy", "section"):
+            raise ValueError("packet drag must be 'fixed', 'voellmy' or 'section', not %r" % self.drag)
         self.vp = self.release.volume / self.n
         secs = case.sections(self.params)
         self.edges = case.edges
@@ -84,6 +90,12 @@ class PacketModel:
             self.alpha = self.alpha - self.lam * hg
         self.xi = np.array([float(case.value(pc.values["xi"], self.params)) if pc.values["xi"] is not None else np.nan
                             for pc in case.pieces])
+        self.beta_p = np.array([float(case.value(pc.values["packet_beta"], self.params))
+                                if pc.values["packet_beta"] is not None else np.nan for pc in case.pieces])
+        need = self.beta_p if self.drag == "fixed" else self.xi if self.drag == "voellmy" else self.beta
+        if np.any(~np.isfinite(need)):
+            raise ValueError("drag %r needs %s in every zone" % (self.drag, {"fixed": "packet_beta", "voellmy": "xi",
+                                                                             "section": "beta"}[self.drag]))
         w = case.cfg.get("width", {})
         self.face_end = float(case.path.travel_m[case.path.index(w["release_width_to_point"])]) if w else np.inf
         if w:
@@ -152,7 +164,7 @@ class PacketModel:
     def _rhs(self, x, u, moving, v=None):
         k = self.section_of(x)
         a = self.alpha[k].copy()
-        b = self.beta[k]
+        b = self.beta_p[k] if self.drag == "fixed" else self.beta[k]
         if self.push or self.drag == "voellmy":
             h, dh = self.depth_and_slope(x, x, moving, v)
             if self.push:
@@ -257,25 +269,28 @@ class PacketModel:
                     length_km=float((x[mv].max() - x[mv].min()) / 1e3) if mv.any() else 0.0)
 
 
-def _misfit_xi(q, case, names, n, dt, obs):
+def _misfit(q, case, names, n, dt, obs):
     m = PacketModel(case, dict(zip(names, q)), n=n, dt=dt)
     ft = m.front_times(m.simulate())
     return np.where(np.isfinite(ft), np.log(ft / obs), 5.0)
 
 
-def fit_xi(case, names=None, n=41, dt=0.5, workers=1, grid=(0.5, 3.0, 6)):
-    """Fit the named Voellmy coefficients (default: free parameters starting with 'xi') to the observed front times,
+def fit_packets(case, names=None, n=41, dt=0.5, workers=1, grid=(0.5, 3.0, 6)):
+    """Fit the named packet drags (default: the free parameters starting with 'packet_beta', or with 'xi' when the
+    case uses drag = "voellmy") to the observed front times,
     least squares on log(front / observed): a grid of factors on the start values, then local refinement.
     The fit uses a coarser run (n packets, step dt); check the result with the full resolution."""
     import itertools
     from scipy.optimize import least_squares
-    names = names or [k for k in case.free if k.startswith("xi")]
+    if names is None:
+        prefix = "xi" if PacketModel(case, n=5).drag == "voellmy" else "packet_beta"
+        names = [k for k in case.free if k.startswith(prefix)]
     lo = np.array([case.free[k]["min"] for k in names]); hi = np.array([case.free[k]["max"] for k in names])
     q0 = np.array([case.free[k]["start"] for k in names])
     obs = np.array([p["observed_s"] for p in case.places])
 
     from functools import partial
-    misfit = partial(_misfit_xi, case=case, names=names, n=n, dt=dt, obs=obs)
+    misfit = partial(_misfit, case=case, names=names, n=n, dt=dt, obs=obs)
 
     cands = [np.clip(q0 * np.array(f), lo, hi) for f in itertools.product(*[np.geomspace(*grid)] * len(names))]
     if workers > 1:
@@ -287,3 +302,6 @@ def fit_xi(case, names=None, n=41, dt=0.5, workers=1, grid=(0.5, 3.0, 6)):
     start = cands[int(np.argmin([float(np.sum(r * r)) for r in res]))]
     fit = least_squares(misfit, start, bounds=(lo, hi), x_scale=lo, diff_step=1e-3)
     return dict(zip(names, map(float, fit.x))), float(fit.cost)
+
+
+fit_xi = fit_packets      # older name

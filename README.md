@@ -6,6 +6,10 @@ AVEL follows the flow down a long profile with the exact solutions of the landsl
 (2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
 packets give the flow depth along the path, the length of the moving mass and the time it takes to pass each place.
 
+![The deforming mass of the 2026 Lhende rock-ice avalanche flood, Nepal, from the release to 189 min](docs/media/lhende_2026.gif)
+
+*The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to 189 min: packets on the bed profile coloured by velocity, flow depth and packet velocity ([MP4](docs/media/lhende_2026.mp4)).*
+
 [Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/avel/blob/main/examples/avel_colab.ipynb)
 
 ## Install
@@ -45,11 +49,12 @@ res = avel.PacketModel(case).simulate(save_every_s=10)
 
 | Case | Event | Arrivals |
 |---|---|---|
-| `cases/lhende_2026` | 2026 Lhende rock-ice avalanche and flood, Nepal, 102 km | within 6 % at four places |
+| `cases/lhende_2026` | 2026 Lhende rock-ice avalanche and flood, Nepal, 102 km | within 7 % at four places |
 | `cases/chamoli_2021` | 2021 Chamoli rock-ice avalanche, India, 35 km | within 2 % at four places |
 
-The drag ξ is fitted to the observed arrivals of each event. A new case needs a DEM, the release (outline and volume,
-or a DEM of difference) and, for fitting, observed arrival times:
+The drag β of the packets is constant in each zone (`packet_beta`) and fitted to the observed arrivals of each
+event. A new case needs a DEM, the release (outline and volume, or a DEM of difference) and, for fitting, observed
+arrival times:
 
 ```
 avel build cases/my_event --dem dem.tif --outline scar.geojson --volume 25e6 --observations arrivals.csv
