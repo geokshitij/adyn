@@ -30,6 +30,7 @@ avel run cases/lhende_2026/case.toml --out results     # arrival times and outpu
 avel figures cases/lhende_2026/case.toml                 # figures in ./figures
 avel fit cases/lhende_2026/case.toml --workers 8         # fit the drag to the observed arrivals
 avel animate cases/lhende_2026/case.toml --out flow.mp4  # map video (optional)
+avel range cases/lhende_2026/case.toml --workers 5     # arrival times for a range of drag
 avel gui cases/lhende_2026/case.toml                     # browser interface
 ```
 
@@ -61,6 +62,22 @@ avel build cases/my_event --dem dem.tif --outline scar.geojson --volume 25e6 --o
 ```
 
 Every input of a case is in its `case.toml`; see `docs/inputs.md`.
+
+## Drag range
+
+A new event has no observed arrivals to fit the drag. `avel range` multiplies every drag of the case by factors from
+low to high and gives the earliest and latest arrival at each place, in `arrival_range.csv` and `drag_range.png`. The
+range is set in the case file (`[range] factor = [low, high]`) or with `--factor LOW HIGH`. The two cases span the
+drag of both events: Chamoli needed 2.7 to 4.4 times the Lhende drag.
+
+| Lhende 2026, drag ×1 to ×4.4 | Observed [min] | Packet front [min] |
+|---|---|---|
+| Border | 7 | 7 to 17 |
+| Syabrubesi | 18 | 17 to 39 |
+| Betrawati | 49 | 52 to 113 |
+| Galchhi | 116 | 111 to 237 |
+
+![Velocity and arrival times of the Lhende case for drag times 1 to 4.4](docs/media/drag_range_lhende_2026.png)
 
 ## Tests
 

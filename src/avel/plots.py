@@ -335,3 +335,36 @@ def case_figure(case, mp, model, res, path, every_min=None):
     pad = lambda im: np.pad(im, ((0, 0), (0, w - im.shape[1]), (0, 0)), constant_values=1.0)
     plt.imsave(path, np.vstack([pad(ia), np.ones((30, w, 3)), pad(ib)]), dpi=300)
     _squeeze_rows(path, keep=30)                                    # empty bands of the 3-D panels
+
+
+def drag_range(case, res, path):
+    """A: velocity of the mass point along the path for each drag factor, the band between the lowest and the highest
+    drag shaded. B: arrival times at the observation places, the range from the lowest to the highest drag (packet
+    front if run, else the mass point), with the observed times."""
+    fig, (a0, a1) = plt.subplots(2, 1, figsize=(WIDTH, 6.8))
+    x_path = max(x[-1] for x in res.x_m) / 1e3
+    x_end = 5.0 * np.ceil(x_path * 1.03 / 5.0)          # room for the last place
+    xq = np.linspace(0, x_path * 1e3, 600)
+    U = np.array([np.where(xq <= x[-1], np.interp(xq, x, u), np.nan) for x, u in zip(res.x_m, res.u_ms)])
+    a0.fill_between(xq / 1e3, np.nanmin(U, axis=0), np.nanmax(U, axis=0), color="#9ecae1", lw=0, label="drag range")
+    i1 = int(np.argmin(np.abs(np.log(res.factors))))
+    a0.plot(res.x_m[i1] / 1e3, res.u_ms[i1], color="black", lw=2, label="case drag" if np.isclose(res.factors[i1], 1) else None)
+    for p in case.places:
+        for ax in (a0, a1):
+            ax.axvline(p["x"] / 1e3, color="0.8", lw=1, zorder=0)
+    a0.set_ylabel("Velocity u [m s$^{-1}$]"); a0.set_xlim(0, x_end); a0.set_ylim(bottom=0)
+    a0.legend(loc="upper right", frameon=False)
+    arr = res.packets_s if res.packets_s is not None else res.mass_point_s
+    xp = np.array([p["x"] for p in case.places]) / 1e3
+    lo, hi = np.nanmin(arr, axis=0) / 60, np.nanmax(arr, axis=0) / 60
+    a1.vlines(xp, lo, hi, color="#3182bd", lw=6, label="drag range")
+    a1.plot(xp, arr[i1] / 60, "o", color="black", ms=7, label="case drag")
+    a1.plot(xp, res.observed_s / 60, "D", color=OBS_COLOR, ms=7, label="observed")
+    for k, (x, nm) in enumerate(zip(xp, res.places)):          # names on two levels so close places do not touch
+        a1.text(x, 1.01 + 0.09 * (k % 2), nm, transform=a1.get_xaxis_transform(), ha="center", va="bottom", fontsize=12)
+    a1.set_xlabel("Travel distance x [km]"); a1.set_ylabel("Arrival time [min]")
+    a1.set_xlim(0, x_end); a1.set_ylim(bottom=0)
+    a1.legend(loc="upper left", frameon=False)
+    for ax, L in ((a0, "A"), (a1, "B")):
+        ax.text(-0.11, 1.02, L, transform=ax.transAxes, fontsize=14, va="bottom")
+    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)

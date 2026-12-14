@@ -98,6 +98,23 @@ def cmd_figures(a):
     print("written figures to", a.out)
 
 
+def cmd_range(a):
+    from . import drag_range as R
+    case = Case.from_file(a.case)
+    lo, hi = (a.factor if a.factor else (None, None))
+    fs = R.factors(case, lo, hi, a.n)
+    print("drag factors:", ", ".join("%.3g" % f for f in fs))
+    res = R.run_range(case, fs, packets=not a.mass_point_only, n=a.packets, dt=a.dt, workers=a.workers)
+    cols = ["place", "observed_s", "mass_point_min_s", "mass_point_max_s"]
+    if res.packets_s is not None:
+        cols += ["packets_min_s", "packets_max_s"]
+    _table([{k: (_fmt(v, "%.0f") if isinstance(v, float) else v) for k, v in r.items()} for r in res.rows()], cols)
+    os.makedirs(a.out, exist_ok=True)
+    R.write_csv(res, os.path.join(a.out, "arrival_range.csv"))
+    plots.drag_range(case, res, os.path.join(a.out, "drag_range.png"))
+    print("written arrival_range.csv and drag_range.png to", a.out)
+
+
 def cmd_gui(a):
     app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui.py")
     cmd = [sys.executable, "-m", "streamlit", "run", app]
@@ -142,6 +159,14 @@ def main(argv=None):
     an.add_argument("--to-km", type=float, help="map view: show the path to this map km only, e.g. 21 for the border")
     an.add_argument("--packets", type=int); an.add_argument("--dt", type=float)
     an.set_defaults(func=cmd_animate)
+    rg = sub.add_parser("range", help="arrival times and velocity for a range of drag")
+    rg.add_argument("case"); rg.add_argument("--factor", type=float, nargs=2, metavar=("LOW", "HIGH"),
+                                             help="low and high factor on every drag (default: [range] of the case, else 0.5 2)")
+    rg.add_argument("--n", type=int, help="number of factors (default 5)")
+    rg.add_argument("--out", default="results"); rg.add_argument("--workers", type=int, default=1)
+    rg.add_argument("--mass-point-only", action="store_true")
+    rg.add_argument("--packets", type=int); rg.add_argument("--dt", type=float)
+    rg.set_defaults(func=cmd_range)
     g = sub.add_parser("figures", help="draw the figures")
     g.add_argument("case"); g.add_argument("--out", default="figures"); g.add_argument("--packets", type=int); g.add_argument("--dt", type=float)
     g.set_defaults(func=cmd_figures)

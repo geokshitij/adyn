@@ -141,6 +141,11 @@ path = "path_xy.csv"    # flow path: x_m, y_m, map_km
 contour_m = 250
 outline = "scar_outline.geojson"   # optional: release outline, drawn as the source
 
+# ---- drag range for `avel range`: every drag times 1 to 4.4, from Lhende (wet, monsoon) to Chamoli (dry, winter) ----
+[range]
+factor = [1.0, 4.4]
+n = 5
+
 [packets]
 n = 115                 # 1 Mm3 per packet; results change by about 1 % between 81 and 321 packets
 dt_s = 0.25
