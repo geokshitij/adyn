@@ -95,10 +95,18 @@ pytest
 - S. McDougall and O. Hungr (2004). A model for the analysis of rapid landslide motion across three-dimensional
   terrain. Can. Geotech. J. 41, 1084–1097. https://doi.org/10.1139/t04-052
 
+## How to cite
+
+Dahal, K., & Pudasaini, S. P. (2026). AVEL: analytical velocity and depth of rock-ice avalanches and debris flows
+along their path (Version 0.1.0) [Computer software]. https://github.com/geokshitij/avel
+
+Please also cite the velocity model: Pudasaini, S. P. (2026). The complete landslide velocity. The European Physical
+Journal Plus, 141, 801. https://doi.org/10.1140/epjp/s13360-026-07969-y
+
 ## Developers
 
 Kshitij Dahal and Shiva P. Pudasaini.
 
 ## License
 
-GPL-3.0-or-later. See `LICENSE`. Please cite AVEL with `CITATION.cff`.
+GPL-3.0-or-later. See `LICENSE`. Citation metadata is in `CITATION.cff`.
