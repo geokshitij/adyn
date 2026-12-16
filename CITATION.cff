@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use AVEL, please cite it as below."
-title: "AVEL: analytical velocity and depth of rock-ice avalanches and debris flows along their path"
+message: "If you use S-Adyn, please cite it as below."
+title: "S-Adyn (Sonic Avalanche Dynamics): analytical velocity and depth of rock-ice avalanches and debris flows along their path"
 authors:
   - family-names: Dahal
     given-names: Kshitij
@@ -9,7 +9,7 @@ authors:
 version: 0.1.0
 date-released: 2026-12-13
 license: GPL-3.0-or-later
-repository-code: "https://github.com/geokshitij/avel"
+repository-code: "https://github.com/geokshitij/adyn"
 references:
   - type: article
     authors:
