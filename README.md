@@ -1,8 +1,8 @@
-# AVEL
+# S-Adyn: Sonic Avalanche Dynamics
 
 Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, in seconds.
 
-AVEL follows the flow down a long profile with the exact solutions of the landslide velocity equation of Pudasaini
+S-Adyn follows the flow down a long profile with the exact solutions of the landslide velocity equation of Pudasaini
 (2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
 packets give the flow depth along the path, the length of the moving mass and the time it takes to pass each place.
 
@@ -10,15 +10,17 @@ packets give the flow depth along the path, the length of the moving mass and th
 
 *The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min, with the bed drag (Manning n = 0.04): the flow on the bed profile, flow depth, packet velocity and kinetic energy per metre of path ([MP4](docs/media/lhende_2026.mp4)).*
 
-[Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/avel/blob/main/examples/avel_colab.ipynb)
+[Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/adyn/blob/main/examples/avel_colab.ipynb)
 
 ## Install
 
 ```
-git clone https://github.com/geokshitij/avel.git
-cd avel
+git clone https://github.com/geokshitij/adyn.git
+cd adyn
 pip install .
 ```
+
+The command and the Python package are named `avel`.
 
 Optional extras: `".[gui]"` (browser interface), `".[video]"` and `".[map]"` (MP4 animations), `".[build]"` (cases
 from a DEM), `".[test]"`.
@@ -99,8 +101,8 @@ pytest
 
 ## How to cite
 
-Dahal, K., & Pudasaini, S. P. (2026). AVEL: analytical velocity and depth of rock-ice avalanches and debris flows
-along their path (Version 0.1.0) [Computer software]. https://github.com/geokshitij/avel
+Dahal, K., & Pudasaini, S. P. (2026). S-Adyn (Sonic Avalanche Dynamics): analytical velocity and depth of rock-ice avalanches and debris flows
+along their path (Version 0.1.0) [Computer software]. https://github.com/geokshitij/adyn
 
 Please also cite the velocity model: Pudasaini, S. P. (2026). The complete landslide velocity. The European Physical
 Journal Plus, 141, 801. https://doi.org/10.1140/epjp/s13360-026-07969-y
