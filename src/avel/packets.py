@@ -13,7 +13,13 @@ depth h_i of the packet instead. The depth is
     h(x) = (V/N) / W(x) sum_j K(x - x_j),    K a Gaussian of width l = 2 L / N_moving,
 
 with W the flow width and L the length of the moving mass. The packets start at equal volume steps of the measured
-initial depth. The equations are integrated with the classical fourth-order Runge-Kutta method.
+initial depth. The equations are integrated with the classical fourth-order Runge-Kutta method (default), or with
+Pudasaini's velocity in time ([packets] integrator = "analytical"): over each time step dt the driving force and the
+drag of every packet are held at their values at the half step and the packet follows the exact solution of
+du/dt = alpha - beta u^2 (avel.exact: tanh, coth or tan branch). A packet that enters a new section during the step
+continues with the driving force and drag of that section from the exact time it crosses, and the arrival time at
+each place is the exact time from the inverse of x(t). The deformation of the mass is the relative displacement of
+the packets.
 
 Bed drag (optional, Pudasaini 2026, the bed friction of the fluid in Manning form). The case key
 [packets] bed_manning_n = n_M adds a drag that grows as the flow thins,
@@ -53,6 +59,7 @@ import warnings
 
 import numpy as np
 
+from . import exact
 from .release import Release
 from .solutions import G
 
@@ -77,7 +84,7 @@ class PacketResult:
 
 
 class PacketModel:
-    def __init__(self, case, params=None, n=None, dt=None, drag=None, push=True):
+    def __init__(self, case, params=None, n=None, dt=None, drag=None, push=True, integrator=None):
         cfg = case.cfg.get("packets", {})
         self.case = case
         self.params = case.params(params)
@@ -89,6 +96,9 @@ class PacketModel:
         self.h_min = cfg.get("min_depth_m", 1.0)
         self.l_min = cfg.get("min_kernel_m", 5.0)
         self.push = push
+        self.integrator = integrator or cfg.get("integrator", "rk4")
+        if self.integrator not in ("rk4", "analytical"):
+            raise ValueError("packet integrator must be 'rk4' or 'analytical', not %r" % self.integrator)
         self.width_slope = bool(cfg.get("width_slope", False))
         self.keep_resting = bool(cfg.get("keep_resting", False))
         nm = cfg.get("bed_manning_n")
@@ -184,18 +194,29 @@ class PacketModel:
         return np.clip(np.searchsorted(self.edges, x, side="right") - 1, 0, len(self.alpha) - 1)
 
     # ---- motion ----
-    def _rhs(self, x, u, moving, v=None):
-        k = self.section_of(x)
-        a = self.alpha[k].copy()
-        b = self.beta_p[k] if self.drag == "fixed" else self.beta[k]
+    def _depth_terms(self, x, moving, v=None):
+        """Depth and depth slope at the packets, when the driving force or the drag needs them."""
         if self.push or self.drag == "voellmy" or self.bed_drag is not None:
-            h, dh = self.depth_and_slope(x, x, moving, v)
+            return self.depth_and_slope(x, x, moving, v)
+        return None, None
+
+    def _coef(self, k, h, dh):
+        """Driving force alpha and drag beta of packets in sections k with depth h and depth slope dh."""
+        a = np.array(self.alpha[k], float)
+        b = np.array(self.beta_p[k] if self.drag == "fixed" else self.beta[k], float)
+        if h is not None:
             if self.push:
                 a = a + self.lam[k] * dh
             if self.drag == "voellmy":
                 b = G / (self.xi[k] * np.maximum(h, self.h_min))
             if self.bed_drag is not None:
                 b = b + self.bed_drag / np.maximum(h, self.h_min) ** self.bed_p
+        return a, b
+
+    def _rhs(self, x, u, moving, v=None):
+        k = self.section_of(x)
+        h, dh = self._depth_terms(x, moving, v)
+        a, b = self._coef(k, h, dh)
         du = np.where(moving, a - b * u * u, 0.0)
         du = np.where(moving & (u <= 0) & (du < 0), 0.0, du)
         return np.where(moving, u, 0.0), du
@@ -214,12 +235,15 @@ class PacketModel:
         entrained = 0.0
         t, step = 0.0, 0
         while t < self.t_end and moving.any():
-            k1x, k1u = self._rhs(x, u, moving, v)
-            k2x, k2u = self._rhs(x + 0.5 * dt * k1x, u + 0.5 * dt * k1u, moving, v)
-            k3x, k3u = self._rhs(x + 0.5 * dt * k2x, u + 0.5 * dt * k2u, moving, v)
-            k4x, k4u = self._rhs(x + dt * k3x, u + dt * k3u, moving, v)
-            xn = x + dt / 6 * (k1x + 2 * k2x + 2 * k3x + k4x)
-            un = u + dt / 6 * (k1u + 2 * k2u + 2 * k3u + k4u)
+            if self.integrator == "analytical":
+                xn, un, xa, ta, ua = self._exact_step(x, u, moving, v, dt)
+            else:
+                k1x, k1u = self._rhs(x, u, moving, v)
+                k2x, k2u = self._rhs(x + 0.5 * dt * k1x, u + 0.5 * dt * k1u, moving, v)
+                k3x, k3u = self._rhs(x + 0.5 * dt * k2x, u + 0.5 * dt * k2u, moving, v)
+                k4x, k4u = self._rhs(x + dt * k3x, u + dt * k3u, moving, v)
+                xn = x + dt / 6 * (k1x + 2 * k2x + 2 * k3x + k4x)
+                un = u + dt / 6 * (k1u + 2 * k2u + 2 * k3u + k4u)
             kb = self.section_of(xn)
             if self.keep_resting:
                 stop = moving & (xn >= self.edges[-1])
@@ -227,9 +251,15 @@ class PacketModel:
                 stop = moving & (((un <= 0) & (self.alpha[kb] <= 0)) | (xn >= self.edges[-1]))
             for j, d in enumerate(self.places):
                 cross = moving & np.isnan(arr[:, j]) & (x < d) & (xn >= d)
-                if cross.any() and np.all(np.isnan(arr[:, j])):
-                    first_u[j] = float(un[cross].max())   # speed of the first packet to pass the place
-                arr[cross, j] = t + dt * (d - x[cross]) / np.maximum(xn[cross] - x[cross], 1e-9)
+                if self.integrator == "analytical":
+                    tc, uc = self._exact_arrival(d, cross, xa, ta, ua)
+                    if cross.any() and np.all(np.isnan(arr[:, j])):
+                        first_u[j] = float(uc.max())       # speed of the first packet to pass the place
+                    arr[cross, j] = t + tc
+                else:
+                    if cross.any() and np.all(np.isnan(arr[:, j])):
+                        first_u[j] = float(un[cross].max())   # speed of the first packet to pass the place
+                    arr[cross, j] = t + dt * (d - x[cross]) / np.maximum(xn[cross] - x[cross], 1e-9)
                 if v is not None:
                     arr_v[cross, j] = v[cross]
             x = np.minimum(xn, self.edges[-1]); u = np.where(stop, 0.0, np.maximum(un, 0.0))
@@ -253,6 +283,59 @@ class PacketModel:
         res.volumes = dict(released_m3=self.vp * self.n, entrained_m3=entrained, final_m3=final)
         res.rows = self.summary(res)
         return res
+
+    def _exact_step(self, x, u, moving, v, dt):
+        """One step of Pudasaini's velocity in time: alpha and beta from the depth at the half step, exact motion,
+        section changes at their exact crossing time. Returns the new positions and speeds and, for the arrival
+        times, the segments of the step: start positions, start times and start speeds of each segment, with their
+        coefficients."""
+        k = self.section_of(x)
+        h, dh = self._depth_terms(x, moving, v)
+        a, b = self._coef(k, h, dh)
+        _, dxh = exact.step(a, b, u, 0.5 * dt)
+        xh = np.minimum(x + np.where(moving, dxh, 0.0), self.edges[-1])
+        h, dh = self._depth_terms(xh, moving, v)
+        a, b = self._coef(k, h, dh)
+        last = len(self.alpha)
+        xn, un, kk = x.astype(float).copy(), np.maximum(u, 0.0).astype(float), k.copy()
+        rem = np.where(moving, dt, 0.0); tloc = np.zeros_like(xn)
+        segs = []                                          # (x0, t0, u0, a, b, x1) of every segment, for arrivals
+        for _ in range(last + 2):
+            act = rem > 0
+            if not act.any():
+                break
+            edge = self.edges[np.minimum(kk + 1, last)]
+            te = np.full_like(xn, np.inf)
+            te[act] = exact.time_to(np.maximum(edge[act] - xn[act], 1e-9), a[act], b[act], un[act])
+            cross = act & (te <= rem)
+            span = np.where(cross, te, rem) * act
+            u1, dx = exact.step(a, b, un, span)
+            x1 = np.where(cross, edge, xn + dx)
+            segs.append((xn.copy(), tloc.copy(), un.copy(), a.copy(), b.copy(), np.where(act, x1, xn)))
+            xn = np.where(act, x1, xn); un = np.where(act, u1, un)
+            tloc = tloc + span; rem = rem - span
+            if cross.any():
+                kk = np.where(cross, kk + 1, kk)
+                out = cross & (kk >= last)
+                rem = np.where(out, 0.0, rem); kk = np.minimum(kk, last - 1)
+                ci = cross & ~out
+                if ci.any():
+                    a[ci], b[ci] = self._coef(kk[ci], None if h is None else h[ci], None if dh is None else dh[ci])
+        return np.minimum(xn, self.edges[-1]), np.maximum(un, 0.0), segs, None, None
+
+    @staticmethod
+    def _exact_arrival(d, cross, segs, _t=None, _u=None):
+        """Exact time within the step, and speed, at which the crossing packets pass the place d."""
+        tc = np.full(int(cross.sum()), np.nan); uc = np.full_like(tc, np.nan)
+        idx = np.flatnonzero(cross)
+        for x0, t0, u0, a, b, x1 in segs:
+            hit = (x0[idx] < d) & (x1[idx] >= d) & np.isnan(tc)
+            if hit.any():
+                i = idx[hit]
+                tt = exact.time_to(d - x0[i], a[i], b[i], u0[i])
+                tc[hit] = t0[i] + tt
+                uc[hit] = exact.step(a[i], b[i], u0[i], tt)[0]
+        return tc, uc
 
     @staticmethod
     def take_up(u, v, dv):

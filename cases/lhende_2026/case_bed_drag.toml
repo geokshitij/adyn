@@ -158,4 +158,5 @@ min_depth_m = 0.5     # floor of h in the bed drag and the kernel
 bed_manning_n = 0.04    # Manning bed drag g n^2 / h^(4/3)
 width_slope = true      # surface slope includes the change of the flow width
 keep_resting = true     # packets at rest stay in the depth and restart when pushed
+integrator = "analytical"   # Pudasaini velocity in time over each 0.25 s step ("rk4" gives the same fronts within 0.2 %)
 min_kernel_m = 5.0

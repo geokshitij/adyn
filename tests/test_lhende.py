@@ -35,7 +35,18 @@ def test_packet_front_times(case):
 def test_bed_drag_front_times():
     """The packet model of the paper: Manning bed drag (n 0.04, h at least 0.5 m) and three surface drags."""
     cb = Case.from_file(os.path.join(os.path.dirname(CASE), "case_bed_drag.toml"))
-    rows = PacketModel(cb).simulate().rows
+    m = PacketModel(cb)
+    assert m.integrator == "analytical"
+    rows = m.simulate().rows
+    assert np.allclose([r["front_s"] for r in rows], [426, 1072, 2966, 6533], atol=1.0)
+    assert rows[-1]["share_reaching"] == pytest.approx(0.94, abs=0.01)
+
+
+@pytest.mark.slow
+def test_bed_drag_front_times_rk4():
+    """The same case integrated with Runge-Kutta: within 0.2 % of the analytical run."""
+    cb = Case.from_file(os.path.join(os.path.dirname(CASE), "case_bed_drag.toml"))
+    rows = PacketModel(cb, integrator="rk4").simulate().rows
     assert np.allclose([r["front_s"] for r in rows], [426, 1071, 2965, 6541], atol=1.0)
     assert rows[-1]["share_reaching"] == pytest.approx(0.95, abs=0.01)
 

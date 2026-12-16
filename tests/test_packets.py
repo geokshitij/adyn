@@ -140,3 +140,38 @@ def test_front_speed_is_recorded(case):
     res = m.simulate()
     assert res.front_speed.shape == (len(case.places),)
     assert np.all(np.isfinite(res.front_speed) == np.isfinite(m.front_times(res)))
+
+
+def test_exact_step_matches_a_fine_integration():
+    """avel.exact against a fine explicit integration, for the tanh, coth, tan and alpha = 0 branches."""
+    from avel import exact
+    for a, b, u0 in ((0.5, 1e-3, 0.0), (0.5, 1e-3, 40.0), (-0.3, 1e-3, 30.0), (0.0, 1e-3, 20.0)):
+        u, x, dt = u0, 0.0, 1e-3
+        for _ in range(30000):
+            du = a - b * u * u
+            if u <= 0 and du < 0:
+                du = 0.0
+            x += u * dt; u = max(u + du * dt, 0.0)
+        ue, xe = exact.step(np.array([a]), np.array([b]), np.array([u0]), 30.0)
+        assert ue[0] == pytest.approx(u, abs=0.02)
+        assert xe[0] == pytest.approx(x, rel=2e-3, abs=0.5)
+        if xe[0] > 1.0:
+            assert exact.time_to(np.array([0.5 * xe[0]]), np.array([a]), np.array([b]), np.array([u0]))[0] < 30.0
+
+
+def test_analytical_packets_follow_the_exact_solution_without_push(case):
+    """With the push off and the section drag, the analytical integrator gives each packet the mass-point solution."""
+    m = PacketModel(case, n=11, dt=0.25, drag="section", push=False, integrator="analytical")
+    res = m.simulate()
+    secs = case.sections()
+    for i in (0, 5, 10):
+        x0 = m.release.packets(11)[i]
+        s = copy.deepcopy(secs); s[0].length -= x0
+        xt, _, tt = S.track(s, 0.0, 2000)
+        for j, p in enumerate(case.places):
+            assert abs(res.arrivals[i, j] - np.interp(p["x"] - x0, xt, tt)) < 0.5
+
+
+def test_unknown_integrator_is_an_error(case):
+    with pytest.raises(ValueError):
+        PacketModel(case, n=11, integrator="euler")
