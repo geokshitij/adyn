@@ -6,9 +6,9 @@ AVEL follows the flow down a long profile with the exact solutions of the landsl
 (2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
 packets give the flow depth along the path, the length of the moving mass and the time it takes to pass each place.
 
-![The deforming mass of the 2026 Lhende rock-ice avalanche flood, Nepal, from the release to 189 min](docs/media/lhende_2026.gif)
+![The deforming mass of the 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min](docs/media/lhende_2026.gif)
 
-*The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to 189 min: packets on the bed profile coloured by velocity, flow depth and packet velocity ([MP4](docs/media/lhende_2026.mp4)).*
+*The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min, with the bed drag (Manning n = 0.04): the flow on the bed profile, flow depth, packet velocity and kinetic energy per metre of path ([MP4](docs/media/lhende_2026.mp4)).*
 
 [Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/avel/blob/main/examples/avel_colab.ipynb)
 
