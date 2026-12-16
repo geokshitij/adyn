@@ -31,7 +31,7 @@ def test_mass_point_fitted(case):
 
 def test_mass_point_blind(case):
     r = case.run_mass_point(Case.from_file(LHENDE).params())     # Lhende drags
-    assert np.allclose([m for _, _, _, m in r.arrivals], [45.4, 387.6, 645.3, 1258.8], atol=0.5)
+    assert np.allclose([m for _, _, _, m in r.arrivals], [41.8, 318.5, 570.7, 1173.0], atol=0.5)
 
 
 def test_packets_run_coarse(case):

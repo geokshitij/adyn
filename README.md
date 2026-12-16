@@ -53,6 +53,8 @@ res = avel.PacketModel(case).simulate(save_every_s=10)
 | `cases/lhende_2026` | 2026 Lhende rock-ice avalanche and flood, Nepal, 102 km | within 7 % at four places |
 | `cases/chamoli_2021` | 2021 Chamoli rock-ice avalanche, India, 35 km | within 2 % at four places |
 
+`cases/lhende_2026/case_bed_drag.toml` is the packet model of the Lhende paper, with the Manning bed drag.
+
 The drag β of the packets is constant in each zone (`packet_beta`) and fitted to the observed arrivals of each
 event. A new case needs a DEM, the release (outline and volume, or a DEM of difference) and, for fitting, observed
 arrival times:

@@ -17,8 +17,8 @@ def case():
 def test_mass_point_arrivals(case):
     r = case.run_mass_point()
     model = [m for _, _, _, m in r.arrivals]
-    assert np.allclose(model, [424.6, 1044.8, 3011.4, 6954.4], atol=0.5)
-    assert r.rows[0]["u"] == pytest.approx(96.0, abs=0.1)
+    assert np.allclose(model, [420.5, 1071.5, 3000.8, 6866.6], atol=0.5)
+    assert r.rows[0]["u"] == pytest.approx(110.6, abs=0.1)
 
 
 @pytest.mark.slow
@@ -29,6 +29,15 @@ def test_packet_front_times(case):
     assert np.allclose([r["front_s"] for r in rows], [418, 1041, 3137, 6684], atol=1.0)
     assert np.allclose([r["passage_10_90_min"] for r in rows], [10.5, 12.8, 18.9, 50.9], atol=0.1)
     assert np.allclose([r["share_reaching"] for r in rows], [1.0, 1.0, 1.0, 1.0], atol=0.01)
+
+
+@pytest.mark.slow
+def test_bed_drag_front_times():
+    """The packet model of the paper: Manning bed drag (n 0.04, h at least 0.5 m) and three surface drags."""
+    cb = Case.from_file(os.path.join(os.path.dirname(CASE), "case_bed_drag.toml"))
+    rows = PacketModel(cb).simulate().rows
+    assert np.allclose([r["front_s"] for r in rows], [426, 1071, 2965, 6541], atol=1.0)
+    assert rows[-1]["share_reaching"] == pytest.approx(0.95, abs=0.01)
 
 
 def test_velocity_in_time(case):

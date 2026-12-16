@@ -36,12 +36,12 @@ beta = "beta_above_border"
 packet_beta = "packet_beta_upper"
 
 [[zone]]
-name = "gorge"          # mass point: small drag, set so that the front reaches the border at 50 m/s; packets: the upstream drag
+name = "gorge"          # the drag of the reach above: one mass-point drag from the release to the border
 from_km = 11.132444856961047
 to_km = 20.6            # Lende-Kerung junction at the border
 delta = 15.0
 alpha_s = 0.60
-beta = 2.31e-5
+beta = "beta_above_border"
 packet_beta = "packet_beta_upper"  # no special gorge value in the packet model
 
 [[zone]]
@@ -70,12 +70,12 @@ exclude_zones = ["face"]
 
 # ---- free parameters: start values are the fitted values ----
 [parameters.beta_above_border]   # mass-point drag, 1/m
-start = 0.000398289457133181
+start = 0.00019115198316322022
 min = 1e-5
 max = 0.05
 
 [parameters.beta_below_border]
-start = 0.0007864907741523715
+start = 0.0007574002330610291
 min = 1e-5
 max = 0.05
 
