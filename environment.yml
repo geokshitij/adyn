@@ -1,0 +1,14 @@
+# conda env create -f environment.yml && conda activate avel
+name: avel
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.9
+  - numpy
+  - scipy
+  - matplotlib
+  - imageio-ffmpeg
+  - rasterio
+  - pip
+  - pip:
+      - -e .

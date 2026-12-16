@@ -99,3 +99,44 @@ def test_packets_follow_the_exact_solution_without_push(case):
         xt, _, tt = S.track(s, 0.0, 2000)
         for j, p in enumerate(case.places):
             assert abs(res.arrivals[i, j] - np.interp(p["x"] - x0, xt, tt)) < 0.5
+
+
+def test_bed_drag_slows_thin_flow_more(case):
+    """With bed_manning_n set, the drag is beta + g n^2 / h^(4/3): larger where the flow is thin, and beta alone where
+    it is very deep. Without the key the drag is unchanged."""
+    c = copy.deepcopy(case)
+    c.cfg.setdefault("packets", {})["bed_manning_n"] = 0.03
+    m0 = PacketModel(case, n=11, push=False)
+    m1 = PacketModel(c, n=11, push=False)
+    assert m0.bed_drag is None and m1.bed_drag == pytest.approx(9.81 * 0.03 ** 2)
+    x = np.linspace(30e3, 31e3, 11); u = np.full(11, 10.0); mv = np.ones(11, bool)
+    h, _ = m1.depth_and_slope(x, x, mv)
+    _, du0 = m0._rhs(x, u, mv); _, du1 = m1._rhs(x, u, mv)
+    extra = (du0 - du1) / u ** 2                        # the added drag per packet
+    assert np.allclose(extra, m1.bed_drag / np.maximum(h, m1.h_min) ** (4.0 / 3.0))
+
+
+def test_width_slope_is_zero_for_a_constant_width(case):
+    """width_slope adds -h W'/W to the surface slope; with a constant width nothing changes."""
+    c = copy.deepcopy(case)
+    c.cfg.setdefault("packets", {})["width_slope"] = True
+    m0 = PacketModel(case, n=81); m1 = PacketModel(c, n=81)
+    for m in (m0, m1):
+        m.w_w = np.full_like(m.w_w, 300.0); m.face_end = -np.inf
+    rng = np.random.default_rng(3)
+    x = np.sort(rng.uniform(5e3, 40e3, 81)); mv = np.ones(81, bool)
+    xq = np.linspace(0, 45e3, 2001)
+    assert np.allclose(m0.depth_and_slope(xq, x, mv)[1], m1.depth_and_slope(xq, x, mv)[1])
+    m1.w_w = np.linspace(200.0, 400.0, len(m1.w_w))     # widening: the surface slope drops by h W'/W
+    h, dh = m1.depth_and_slope(xq, x, mv)
+    m1.width_slope = False
+    _, dh0 = m1.depth_and_slope(xq, x, mv)
+    inner = (xq > 1e3) & (xq < 44e3)
+    assert np.all(dh[inner] < dh0[inner] + 1e-12) and np.any(dh[inner] < dh0[inner] - 1e-9)
+
+
+def test_front_speed_is_recorded(case):
+    m = PacketModel(case, n=21, dt=1.0)
+    res = m.simulate()
+    assert res.front_speed.shape == (len(case.places),)
+    assert np.all(np.isfinite(res.front_speed) == np.isfinite(m.front_times(res)))

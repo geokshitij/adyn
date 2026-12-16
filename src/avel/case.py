@@ -201,5 +201,5 @@ class Case:
     # ---- inputs of the packet model ----
     def table(self, name):
         """Read a CSV file named in the case, as a dict of float arrays by column."""
-        rows = list(csv.DictReader(open(self._file(name))))
+        rows = list(csv.DictReader(open(self._file(name), encoding="utf-8")))
         return {k: np.array([float(r[k]) if r[k] != "" else np.nan for r in rows]) for k in rows[0]}

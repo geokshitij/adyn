@@ -106,7 +106,7 @@ def run_range(case, fs, packets=True, n=None, dt=None, workers=1):
 def write_csv(res, path):
     """One row per place and factor: the arrival of the mass point and of the packet front."""
     import csv
-    with open(path, "w", newline="") as fh:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["place", "observed_s", "drag_factor", "mass_point_s", "packets_s"])
         for j, nm in enumerate(res.places):

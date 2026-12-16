@@ -26,4 +26,5 @@ avel = "avel.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = ["slow: full packet runs of the cases (about a minute each)"]

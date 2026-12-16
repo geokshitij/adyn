@@ -62,15 +62,15 @@ def test_volume_is_kept_with_entrainment_off(cfg):
 
 
 def test_lhende_unchanged_with_entrainment_off():
-    """Bit-identical to the fixed-volume code."""
+    """Equal to the fixed-volume code (to rounding: numpy versions differ in the last digit)."""
     res = PacketModel(make(reference_cfg()), n=21, dt=0.5).simulate()
-    assert [r["front_s"] for r in res.rows] == FIXED_VOLUME_COARSE
+    assert [r["front_s"] for r in res.rows] == pytest.approx(FIXED_VOLUME_COARSE, rel=1e-12)
 
 
 @pytest.mark.slow
 def test_lhende_unchanged_with_entrainment_off_full():
     res = PacketModel(make(reference_cfg())).simulate()
-    assert [r["front_s"] for r in res.rows] == FIXED_VOLUME_FULL
+    assert [r["front_s"] for r in res.rows] == pytest.approx(FIXED_VOLUME_FULL, rel=1e-12)
 
 
 def test_entrainment_at_zero_rate_is_bit_identical(cfg):

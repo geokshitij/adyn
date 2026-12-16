@@ -223,7 +223,7 @@ def long_profile(z, tr, x, y, s, tol=50.0, min_len=2000.0, min_drop=0.002):
 # ---- release ----
 def read_polygon(path):
     """Outer ring of the first polygon in a GeoJSON file, in its own coordinates."""
-    g = json.load(open(path))
+    g = json.load(open(path, encoding="utf-8"))
     geom = g["features"][0]["geometry"] if g.get("type") == "FeatureCollection" else g.get("geometry", g)
     ring = geom["coordinates"][0] if geom["type"] == "Polygon" else geom["coordinates"][0][0]
     return np.array(ring, float)[:, :2]
@@ -350,16 +350,16 @@ def build_case(out, dem, outline=None, point=None, volume=None, dod=None, juncti
 
     np.savetxt(os.path.join(out, "path_xy.csv"), np.column_stack([px, py, ps / 1000]), delimiter=",",
                header="x_m,y_m,map_km", comments="", fmt=["%.1f", "%.1f", "%.3f"])
-    with open(os.path.join(out, "profile_points.txt"), "w") as f:
+    with open(os.path.join(out, "profile_points.txt"), "w", encoding="utf-8") as f:
         f.write("# Long profile traced on the DEM: point, distance over the ground from the release centre [km], bed elevation [m]\n")
         for i, (t, zz) in enumerate(zip(travel, prof_z)):
             f.write("P%-3d %9.3f %7.0f\n" % (i + 1, t / 1000, zz))
-    with open(os.path.join(out, "flood_width.csv"), "w", newline="") as f:
+    with open(os.path.join(out, "flood_width.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["map_km_from", "map_km_to", "width_m"])
         for a, b, v in valley_width(z, tr, px, py, ps):
             w.writerow([f"{a:.1f}", f"{b:.1f}", f"{v:.0f}" if np.isfinite(v) else ""])
     if rel is not None:
-        with open(os.path.join(out, "release_bands.csv"), "w", newline="") as f:
+        with open(os.path.join(out, "release_bands.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f); w.writerow(["band_lower_m", "volume_loss_m3"])
             for a, v in zip(rel["band_lower"], rel["band_volume"]):
                 w.writerow([f"{a:.1f}", f"{v:.1f}"])
@@ -370,7 +370,7 @@ def build_case(out, dem, outline=None, point=None, volume=None, dod=None, juncti
 
     obs = []
     if observations:
-        for r in csv.DictReader(open(observations)):
+        for r in csv.DictReader(open(observations, encoding="utf-8")):
             if r.get("map_km"):
                 km = float(r["map_km"])
             else:
@@ -416,5 +416,5 @@ def build_case(out, dem, outline=None, point=None, volume=None, dod=None, juncti
             "[packets]", "n = 115", "dt_s = 0.25", "end_min = 140", "front_fraction = 0.05", "min_depth_m = 1.0",
             "min_kernel_m = 5.0", ""]
     path = os.path.join(out, "case.toml")
-    open(path, "w").write("\n".join(txt))
+    open(path, "w", encoding="utf-8").write("\n".join(txt))
     return path

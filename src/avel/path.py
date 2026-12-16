@@ -63,7 +63,7 @@ class Path:
 def read_points(path, distance="travel", first_point_map_km=0.0):
     """Read lines 'P<n>  <km>  <elevation m>  [place]'. Other lines are ignored; a repeated point is kept once."""
     pts = {}
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         f = line.split()
         if len(f) >= 3 and f[0][:1] == "P" and f[0][1:].isdigit():
             pts.setdefault(int(f[0][1:]), (float(f[1]) * 1000, float(f[2]), " ".join(f[3:])))

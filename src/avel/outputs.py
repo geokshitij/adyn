@@ -55,7 +55,7 @@ def write_netcdf(path, x, t, h, u, q, title="", volumes=None):
 def write_hydrographs(path, case, x, t, h, u, q):
     """CSV: time and, at each observation place, depth, velocity and discharge."""
     cols = [int(np.argmin(np.abs(x - p["x"]))) for p in case.places]
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["t_s"] + [f"{p['name']}_{v}" for p in case.places for v in ("h_m", "u_ms", "q_m3s")])
         for i, ti in enumerate(t):
@@ -65,7 +65,7 @@ def write_hydrographs(path, case, x, t, h, u, q):
 def write_along_path(path, res, x, h, u, q, step=10):
     """CSV every `step` grid points: peak depth, velocity and discharge, front arrival and 10-90 % passage time."""
     tp = passage(res, x)
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["x_km", "peak_h_m", "peak_u_ms", "peak_q_m3s", "front_min", "passage_10_90_min"])
         for j in range(0, len(x), step):
@@ -90,9 +90,9 @@ def write_run(folder, case, mp, model=None, res=None):
     """Write results.json, mass_point.csv (t, x, u of the centre of mass) and, with a packet run, fields.nc,
     hydrographs.csv and along_path.csv to folder."""
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "results.json"), "w") as f:
+    with open(os.path.join(folder, "results.json"), "w", encoding="utf-8") as f:
         json.dump(summary(mp, model, res), f, indent=1, default=float)
-    with open(os.path.join(folder, "mass_point.csv"), "w", newline="") as f:     # velocity in space and time
+    with open(os.path.join(folder, "mass_point.csv"), "w", newline="", encoding="utf-8") as f:     # velocity in space and time
         w = csv.writer(f)
         w.writerow(["t_s", "x_m", "u_ms"])
         for ti, xi, ui in zip(mp.t, mp.x, mp.u):

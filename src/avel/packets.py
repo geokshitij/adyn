@@ -15,6 +15,19 @@ depth h_i of the packet instead. The depth is
 with W the flow width and L the length of the moving mass. The packets start at equal volume steps of the measured
 initial depth. The equations are integrated with the classical fourth-order Runge-Kutta method.
 
+Bed drag (optional, Pudasaini 2026, the bed friction of the fluid in Manning form). The case key
+[packets] bed_manning_n = n_M adds a drag that grows as the flow thins,
+
+    beta_i = beta_k + g n_M^2 / max(h_i, h_min)^p,    p = bed_drag_exponent (default 4/3),
+
+Manning's bed stress rho g n^2 u^2 / h^(1/3) divided by the mass per unit area rho h. It slows the thin tail of the mass
+more than the deep body, so the mass develops a deep front and a long thin tail.
+
+Two more options of [packets]: width_slope = true uses the true depth slope dh/dx = A'/W - h W'/W of a flow whose width
+W changes along the path (default false: A'/W), and keep_resting = true keeps packets that come to rest in the depth,
+where they can be pushed on again; they then leave only at the end of the path (default false: a packet that stops
+where alpha <= 0 leaves the flow).
+
 With the surface push off and the drag of each section held constant (drag="section"), every packet follows the exact
 mass-point solution of the section, which is the check of the method.
 
@@ -56,6 +69,7 @@ class PacketResult:
     vol: np.ndarray = None           # (times, packets) volumes [m3], saved only with entrainment
     arrival_volume: np.ndarray = None  # (packets, places): volume of each packet as it passes each place [m3]
     volumes: dict = field(default_factory=dict)   # released, entrained and final volume [m3]
+    front_speed: np.ndarray = None   # (places,) speed of the first packet as it passes each place [m/s]
 
     def vol_at(self, i):
         """Packet volumes at saved time i, or None for packets of fixed volume."""
@@ -75,6 +89,11 @@ class PacketModel:
         self.h_min = cfg.get("min_depth_m", 1.0)
         self.l_min = cfg.get("min_kernel_m", 5.0)
         self.push = push
+        self.width_slope = bool(cfg.get("width_slope", False))
+        self.keep_resting = bool(cfg.get("keep_resting", False))
+        nm = cfg.get("bed_manning_n")
+        self.bed_drag = None if nm is None else G * float(case.value(nm, self.params)) ** 2
+        self.bed_p = float(cfg.get("bed_drag_exponent", 4.0 / 3.0))
         has_pb = any(pc.values["packet_beta"] is not None for pc in case.pieces)
         self.drag = drag or cfg.get("drag") or ("fixed" if has_pb else "voellmy")
         if self.drag not in ("fixed", "voellmy", "section"):
@@ -146,7 +165,11 @@ class PacketModel:
         if v is not None:                               # volumes in units of V/N: exactly 1 for a packet that has not grown
             k = k * (v[moving] / self.vp)[None, :]
         W = self.width(xq)
-        return self.vp * k.sum(axis=1) / W, self.vp * (-(d / l) * k).sum(axis=1) / W
+        h, dh = self.vp * k.sum(axis=1) / W, self.vp * (-(d / l) * k).sum(axis=1) / W
+        if self.width_slope:                            # dh/dx = A'/W - h W'/W
+            e = 200.0
+            dh = dh - h * (self.width(xq + e) - self.width(xq - e)) / (2 * e) / W
+        return h, dh
 
     def velocity_field(self, xq, x, u, moving, v=None):
         """Packet velocities averaged with the depth kernel (weighted by the packet volumes v), at the points xq."""
@@ -165,12 +188,14 @@ class PacketModel:
         k = self.section_of(x)
         a = self.alpha[k].copy()
         b = self.beta_p[k] if self.drag == "fixed" else self.beta[k]
-        if self.push or self.drag == "voellmy":
+        if self.push or self.drag == "voellmy" or self.bed_drag is not None:
             h, dh = self.depth_and_slope(x, x, moving, v)
             if self.push:
                 a = a + self.lam[k] * dh
             if self.drag == "voellmy":
                 b = G / (self.xi[k] * np.maximum(h, self.h_min))
+            if self.bed_drag is not None:
+                b = b + self.bed_drag / np.maximum(h, self.h_min) ** self.bed_p
         du = np.where(moving, a - b * u * u, 0.0)
         du = np.where(moving & (u <= 0) & (du < 0), 0.0, du)
         return np.where(moving, u, 0.0), du
@@ -182,6 +207,7 @@ class PacketModel:
         v = np.full(self.n, self.vp) if self.k_E is not None else None
         arr = np.full((self.n, len(self.places)), np.nan)
         arr_v = np.full_like(arr, np.nan)
+        first_u = np.full(len(self.places), np.nan)
         keep = int(round(save_every_s / dt)) if save_every_s else 0
         T, X, U, M, Vs = [0.0], [x.copy()], [u.copy()], [moving.copy()], [None if v is None else v.copy()]
         bed = self.bed_volume.copy() if v is not None else None
@@ -195,9 +221,14 @@ class PacketModel:
             xn = x + dt / 6 * (k1x + 2 * k2x + 2 * k3x + k4x)
             un = u + dt / 6 * (k1u + 2 * k2u + 2 * k3u + k4u)
             kb = self.section_of(xn)
-            stop = moving & (((un <= 0) & (self.alpha[kb] <= 0)) | (xn >= self.edges[-1]))
+            if self.keep_resting:
+                stop = moving & (xn >= self.edges[-1])
+            else:
+                stop = moving & (((un <= 0) & (self.alpha[kb] <= 0)) | (xn >= self.edges[-1]))
             for j, d in enumerate(self.places):
                 cross = moving & np.isnan(arr[:, j]) & (x < d) & (xn >= d)
+                if cross.any() and np.all(np.isnan(arr[:, j])):
+                    first_u[j] = float(un[cross].max())   # speed of the first packet to pass the place
                 arr[cross, j] = t + dt * (d - x[cross]) / np.maximum(xn[cross] - x[cross], 1e-9)
                 if v is not None:
                     arr_v[cross, j] = v[cross]
@@ -212,6 +243,7 @@ class PacketModel:
                 T.append(t); X.append(x.copy()); U.append(u.copy()); M.append(moving.copy())
                 Vs.append(None if v is None else v.copy())
         res = PacketResult(self.params, arr, np.array(T), np.array(X), np.array(U), np.array(M))
+        res.front_speed = first_u
         if v is None:
             res.arrival_volume = np.where(np.isfinite(arr), self.vp, np.nan)
             final = self.vp * self.n
