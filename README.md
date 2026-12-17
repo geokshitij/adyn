@@ -1,6 +1,9 @@
-# S-Adyn: Sonic Avalanche Dynamics
+# S-Adyn: The Sonic Avalanche Dynamics
 
-Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, in seconds.
+Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, 100s of km in seconds.
+
+Code for *Rapid dynamics of the 2026 Lhende rock-ice avalanche flood, Langtang, Nepal* (Dahal, Dangol, Khatiwada and
+Pudasaini, 2026).
 
 S-Adyn follows the flow down a long profile with the exact solutions of the landslide velocity equation of Pudasaini
 (2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
@@ -9,6 +12,10 @@ packets give the flow depth along the path, the length of the moving mass and th
 ![The deforming mass of the 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min](docs/media/lhende_2026.gif)
 
 *The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min, with the bed drag (Manning n = 0.04): the flow on the bed profile, flow depth, packet velocity and kinetic energy per metre of path ([MP4](docs/media/lhende_2026.mp4)).*
+
+![The deforming mass of the 2021 Chamoli rock-ice avalanche, India, from the release to about 2 h](docs/media/chamoli_2021.gif)
+
+*The 2021 Chamoli rock-ice avalanche, India, from the release to about 2 h, with the viscous drags set from its four observed arrivals and the same bed drag ([MP4](docs/media/chamoli_2021.mp4)).*
 
 [Open the example in Google Colab](https://colab.research.google.com/github/geokshitij/adyn/blob/main/examples/avel_colab.ipynb)
 
@@ -96,8 +103,6 @@ pytest
   https://doi.org/10.1140/epjp/s13360-026-07969-y
 - S. P. Pudasaini and M. Krautblatter (2021). The mechanics of landslide mobility with erosion. Nat. Commun. 12, 6793.
   https://doi.org/10.1038/s41467-021-26959-5
-- S. McDougall and O. Hungr (2004). A model for the analysis of rapid landslide motion across three-dimensional
-  terrain. Can. Geotech. J. 41, 1084–1097. https://doi.org/10.1139/t04-052
 
 ## How to cite
 
@@ -107,7 +112,7 @@ along their path (Version 0.1.0) [Computer software]. https://github.com/geokshi
 Please also cite the velocity model: Pudasaini, S. P. (2026). The complete landslide velocity. The European Physical
 Journal Plus, 141, 801. https://doi.org/10.1140/epjp/s13360-026-07969-y
 
-## Developers
+## Developers and contributors
 
 Kshitij Dahal and Shiva P. Pudasaini.
 
