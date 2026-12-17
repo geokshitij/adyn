@@ -1,5 +1,7 @@
 # S-Adyn: The Sonic Avalanche Dynamics
 
+[![views this week](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/geokshitij/adyn/traffic/views_week.json)](https://github.com/geokshitij/adyn/blob/traffic/TRAFFIC.md) [![views this month](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/geokshitij/adyn/traffic/views_month.json)](https://github.com/geokshitij/adyn/blob/traffic/TRAFFIC.md) [![views](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/geokshitij/adyn/traffic/views_total.json)](https://github.com/geokshitij/adyn/blob/traffic/TRAFFIC.md) [![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/geokshitij/adyn/traffic/clones_total.json)](https://github.com/geokshitij/adyn/blob/traffic/TRAFFIC.md)
+
 Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, 100s of km in seconds.
 
 Code for *Rapid dynamics of the 2026 Lhende rock-ice avalanche flood, Langtang, Nepal* (Dahal, Dangol, Khatiwada and
@@ -83,7 +85,7 @@ drag of both events: Chamoli needed 2.7 to 4.4 times the Lhende drag.
 
 | Lhende 2026, drag ×1 to ×4.4 | Observed [min] | Packet front [min] |
 |---|---|---|
-| Border | 7 | 7 to 17 |
+| Border (RG) | 7 | 7 to 17 |
 | Syabrubesi | 18 | 17 to 39 |
 | Betrawati | 49 | 52 to 113 |
 | Galchhi | 116 | 111 to 237 |

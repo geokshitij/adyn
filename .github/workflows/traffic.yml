@@ -1,0 +1,42 @@
+name: traffic
+
+# Daily copy of the GitHub traffic numbers (views, clones, referring sites) into the `traffic` branch,
+# which keeps the history beyond GitHub's 14 days and feeds the badges in the README.
+# Needs a repository secret TRAFFIC_TOKEN: a fine-grained token for this repository with
+# "Administration: Read-only" permission (the traffic API needs it).
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  traffic:
+    if: github.repository == 'geokshitij/adyn'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - name: Get the traffic branch
+        env:
+          URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          git clone --branch traffic --single-branch "$URL" traffic || \
+            (mkdir traffic && cd traffic && git init -b traffic && git remote add origin "$URL")
+      - name: Update the history
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python main/.github/traffic.py traffic
+      - name: Commit
+        run: |
+          cd traffic
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Traffic $(date -u +%F)"
+          git push origin traffic
