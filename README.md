@@ -118,6 +118,12 @@ Journal Plus, 141, 801. https://doi.org/10.1140/epjp/s13360-026-07969-y
 
 Kshitij Dahal and Shiva P. Pudasaini.
 
+## Visitors
+
+<!-- traffic:start -->
+Updated daily from GitHub's traffic counts.
+<!-- traffic:end -->
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`. Citation metadata is in `CITATION.cff`.

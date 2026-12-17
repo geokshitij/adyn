@@ -50,9 +50,24 @@ def total(rows, days=None):
     return sum(v[0] for v in keep), sum(v[1] for v in keep)
 
 
-def badge(name, label, value, color):
+def badge(name, label, value, color, logo):
     with open(os.path.join(OUT, name + ".json"), "w") as f:
-        json.dump({"schemaVersion": 1, "label": label, "message": "{:,}".format(value), "color": color}, f)
+        json.dump({"schemaVersion": 1, "label": label, "message": "{:,}".format(value), "color": color,
+                   "namedLogo": logo, "logoColor": "white"}, f)
+
+
+def site_badge(referrer, count):
+    """A shields.io badge with the site's logo, e.g. Google 12."""
+    host = referrer.lower()
+    for pre in ("l.", "m.", "lm.", "www."):
+        host = host[len(pre):] if host.startswith(pre) else host
+    slug = {"t.co": "x", "twitter.com": "x", "x.com": "x", "youtube.com": "youtube"}.get(
+        host, host.split(".")[0])
+    names = {"github": "GitHub", "linkedin": "LinkedIn", "youtube": "YouTube", "x": "X", "researchgate": "ResearchGate"}
+    name = referrer if "." not in referrer else names.get(slug, slug.capitalize())
+    text = name.replace("-", "--").replace("_", "__").replace(" ", "%20")
+    return "![%s](https://img.shields.io/badge/%s-%d-555?logo=%s&logoColor=white)" % (
+        name, text, count, slug)
 
 
 os.makedirs(OUT, exist_ok=True)
@@ -72,10 +87,10 @@ with open(path, "a", newline="") as f:
 
 vw, mo, tot = total(views, 7), total(views, 30), total(views)
 cl = total(clones)
-badge("views_week", "views this week", vw[0], "blue")
-badge("views_month", "views this month", mo[0], "blue")
-badge("views_total", "views", tot[0], "blue")
-badge("clones_total", "clones", cl[0], "green")
+badge("views_week", "views this week", vw[0], "blue", "github")
+badge("views_month", "views this month", mo[0], "blue", "github")
+badge("views_total", "views", tot[0], "blue", "github")
+badge("clones_total", "clones", cl[0], "green", "git")
 
 lines = ["# Traffic of %s" % REPO, "",
          "Updated %s. GitHub keeps 14 days of traffic; this branch keeps the full history from the first run." % today, "",
@@ -90,4 +105,18 @@ lines = ["# Traffic of %s" % REPO, "",
 lines += ["| %s | %d | %d |" % (r["referrer"], r["count"], r["uniques"]) for r in refs] or ["| none yet | | |"]
 with open(os.path.join(OUT, "TRAFFIC.md"), "w") as f:
     f.write("\n".join(lines) + "\n")
+
+# Short section for the README (placed between the traffic markers by the workflow).
+first = min(views or [today])
+sec = ["| | 👀 Views | 👤 Unique visitors |", "|:--|--:|--:|",
+       "| 📅 Last 7 days | **{:,}** | {:,} |".format(*vw),
+       "| 🗓️ Last 30 days | **{:,}** | {:,} |".format(*mo),
+       ("| 📈 Since %s | **{:,}** | {:,} |" % first).format(*tot),
+       ("| 📥 Clones since %s | **{:,}** | {:,} |" % min(clones or [today])).format(*cl), "",
+       "🌐 **Where visitors came from** (last 14 days): " +
+       (" ".join(site_badge(r["referrer"], r["count"]) for r in refs) or "none yet"), "",
+       "<sub>Updated %s from GitHub's traffic counts. GitHub reports the referring site, not the country. "
+       "Daily history: [TRAFFIC.md](https://github.com/%s/blob/traffic/TRAFFIC.md).</sub>" % (today, REPO)]
+with open(os.path.join(OUT, "readme_section.md"), "w") as f:
+    f.write("\n".join(sec) + "\n")
 print("views week %d, month %d, total %d; clones %d; %d referrers" % (vw[0], mo[0], tot[0], cl[0], len(refs)))
