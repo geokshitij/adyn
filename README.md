@@ -11,7 +11,7 @@ packets give the flow depth along the path, the length of the moving mass and th
 
 ![The deforming mass of the 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min](docs/media/lhende_2026.gif)
 
-*The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min, with the bed drag (Manning n = 0.04): the flow on the bed profile, flow depth, packet velocity and kinetic energy per metre of path ([MP4](docs/media/lhende_2026.mp4)).*
+*The 2026 Lhende rock-ice avalanche flood, Nepal, from the release to about 400 min, with two viscous drags (above and below the border) and the bed drag (Manning n = 0.04): the flow on the bed profile, flow depth, packet velocity and kinetic energy per metre of path ([MP4](docs/media/lhende_2026.mp4)).*
 
 ![The deforming mass of the 2021 Chamoli rock-ice avalanche, India, from the release to about 2 h](docs/media/chamoli_2021.gif)
 

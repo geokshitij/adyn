@@ -1,6 +1,7 @@
-# The packet model of the Lhende paper: Manning bed drag g n_M^2 / max(h, 0.5 m)^(4/3) with n_M = 0.04, three surface
-# drags fitted to the four front arrivals, the width change in the surface slope, resting packets kept, and the profile
-# with a straight bed from Devighat (P15) to Galchhi and 10 km beyond it (profile_points_ext2.txt).
+# The packet model of the Lhende paper: Manning bed drag g n_M^2 / max(h, 0.5 m)^(4/3) with n_M = 0.04, two surface
+# drags (release to the border, below the border) fitted to the four front arrivals, the width change in the surface
+# slope, resting packets kept, and the profile with a straight bed from Devighat (P15) to Galchhi and 10 km beyond it
+# (profile_points_ext2.txt). packet_beta_lower is not used.
 # The 2026 Lhende rock-ice avalanche and flood, Langtang, Nepal.
 # Distances along the path are over the ground from the centre of mass of the release (P1). Zone limits are map km
 # (horizontal distance in the frame of first_point_map_km) or profile points.
@@ -62,7 +63,7 @@ from_point = "P9"
 delta = 1.0
 alpha_s = 0.40
 beta = "beta_below_border"
-packet_beta = "packet_beta_lower"
+packet_beta = "packet_beta_middle"
 
 # ---- erosion of the bed (Pudasaini and Krautblatter, 2021) ----
 [erosion]
@@ -83,12 +84,12 @@ min = 1e-5
 max = 0.05
 
 [parameters.packet_beta_upper]   # drag of the packet model, 1/m, constant per zone, fitted with avel fit
-start = 0.000157
+start = 0.00016
 min = 1e-6
 max = 0.05
 
 [parameters.packet_beta_middle]
-start = 0.000705
+start = 0.00061
 min = 1e-6
 max = 0.05
 
