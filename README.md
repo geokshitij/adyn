@@ -5,7 +5,7 @@
 Velocity, depth and arrival times of a rock-ice avalanche or debris flow along its path, 100s of km in seconds.
 
 Code for *Rapid dynamics of the 2026 Lhende rock-ice avalanche flood, Langtang, Nepal* (Dahal, Dangol, Khatiwada and
-Pudasaini, 2026).
+Pudasaini, 2026), EarthArXiv preprint, [doi:10.31223/X5RR8V](https://doi.org/10.31223/X5RR8V).
 
 S-Adyn follows the flow down a long profile with the exact solutions of the landslide velocity equation of Pudasaini
 (2026), du/dt = α − βu², and cuts the release into packets of equal volume that each move by the same equation. The
@@ -108,6 +108,10 @@ pytest
 
 ## How to cite
 
+Please cite the paper: Dahal, K., Dangol, B. R., Khatiwada, S., & Pudasaini, S. P. (2026). Rapid dynamics of the 2026 Lhende
+rock-ice avalanche flood, Langtang, Nepal. EarthArXiv (preprint). https://doi.org/10.31223/X5RR8V
+
+and the code:
 Dahal, K., & Pudasaini, S. P. (2026). S-Adyn (Sonic Avalanche Dynamics): analytical velocity and depth of rock-ice avalanches and debris flows
 along their path (Version 0.1.0) [Computer software]. https://github.com/geokshitij/adyn
 

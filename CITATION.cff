@@ -10,6 +10,21 @@ version: 0.1.0
 date-released: 2026-12-13
 license: GPL-3.0-or-later
 repository-code: "https://github.com/geokshitij/adyn"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Dahal
+      given-names: Kshitij
+    - family-names: Dangol
+      given-names: Bekha R.
+    - family-names: Khatiwada
+      given-names: Shayan
+    - family-names: Pudasaini
+      given-names: Shiva P.
+  title: "Rapid dynamics of the 2026 Lhende rock-ice avalanche flood, Langtang, Nepal"
+  journal: "EarthArXiv (preprint)"
+  year: 2026
+  doi: "10.31223/X5RR8V"
 references:
   - type: article
     authors:
