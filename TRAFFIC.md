@@ -1,14 +1,14 @@
 # Traffic of geokshitij/adyn
 
-Updated 2026-12-26. GitHub keeps 14 days of traffic; this branch keeps the full history from the first run.
+Updated 2026-12-27. GitHub keeps 14 days of traffic; this branch keeps the full history from the first run.
 
 | | Views | Unique visitors (summed per day) |
 |---|---|---|
-| Last 7 days | 57 | 23 |
-| Last 30 days | 274 | 66 |
-| Since the first record | 274 | 66 |
+| Last 7 days | 82 | 18 |
+| Last 30 days | 308 | 70 |
+| Since the first record | 308 | 70 |
 
-Clones since the first record: 585 (266 unique per day, summed).
+Clones since the first record: 608 (281 unique per day, summed).
 
 ## Referring sites, last 14 days
 
@@ -16,7 +16,7 @@ GitHub reports where visitors came from (the referring site), not their country.
 
 | Site | Views | Unique visitors |
 |---|---|---|
-| github.com | 31 | 3 |
+| github.com | 33 | 3 |
 | l.facebook.com | 13 | 4 |
 | Google | 2 | 1 |
 | m.facebook.com | 1 | 1 |
